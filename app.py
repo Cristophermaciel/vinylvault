@@ -329,6 +329,64 @@ def update_task(task_id: str, **kwargs: Any) -> None:
             download_tasks[task_id].update(kwargs)
 
 
+def append_track_to_drive_library(track: Dict[str, Any], root_folder_id: str, access_token: str) -> None:
+    if not root_folder_id or not access_token:
+        return
+    headers = {"Authorization": f"Bearer {access_token}"}
+    with db_lock:
+        try:
+            with httpx.Client(timeout=30.0) as client:
+                q = f"name='library.json' and '{root_folder_id}' in parents and trashed=false"
+                r = client.get(
+                    f"https://www.googleapis.com/drive/v3/files?q={quote_plus(q)}&fields=files(id,name)",
+                    headers=headers,
+                )
+                files = r.json().get("files", []) if r.status_code == 200 else []
+                lib_id = files[0]["id"] if files else None
+                tracks_list: List[Dict[str, Any]] = []
+                if lib_id:
+                    dl = client.get(
+                        f"https://www.googleapis.com/drive/v3/files/{lib_id}?alt=media",
+                        headers=headers,
+                    )
+                    if dl.status_code == 200:
+                        tracks_list = dl.json().get("tracks", []) or []
+
+                replaced = False
+                for i, existing in enumerate(tracks_list):
+                    if (track.get("youtube_id") and existing.get("youtube_id") == track.get("youtube_id")) or existing.get("id") == track.get("id"):
+                        tracks_list[i] = {**existing, **track}
+                        replaced = True
+                        break
+                if not replaced:
+                    tracks_list.append(track)
+
+                payload_bytes = json.dumps({"tracks": tracks_list}, ensure_ascii=False, indent=2).encode("utf-8")
+                if lib_id:
+                    client.patch(
+                        f"https://www.googleapis.com/upload/drive/v3/files/{lib_id}?uploadType=media",
+                        headers={**headers, "Content-Type": "application/json"},
+                        content=payload_bytes,
+                    )
+                else:
+                    boundary = f"vv_lib_{uuid.uuid4().hex}"
+                    meta = json.dumps({"name": "library.json", "parents": [root_folder_id]}).encode("utf-8")
+                    body = (
+                        f"--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n".encode("utf-8")
+                        + meta
+                        + f"\r\n--{boundary}\r\nContent-Type: application/json\r\n\r\n".encode("utf-8")
+                        + payload_bytes
+                        + f"\r\n--{boundary}--".encode("utf-8")
+                    )
+                    client.post(
+                        "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",
+                        headers={**headers, "Content-Type": f"multipart/related; boundary={boundary}"},
+                        content=body,
+                    )
+        except Exception:
+            pass
+
+
 def run_download_worker(task_id: str, req: DownloadRequest) -> None:
     try:
         update_task(task_id, status="downloading", progress=5, message="Obteniendo información de YouTube...")
@@ -543,6 +601,9 @@ def run_download_worker(task_id: str, req: DownloadRequest) -> None:
                 "spine_color": pick_spine_color(f"{artist.lower()}::{album.lower()}"),
                 "added_at": datetime.now().isoformat(),
             }
+            if req.drive_folders.get("root"):
+                append_track_to_drive_library(drive_track, req.drive_folders["root"], req.google_access_token)
+
             update_task(
                 task_id,
                 status="done",

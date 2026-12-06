@@ -1106,17 +1106,27 @@ async function searchYouTubePublicFallback(q) {
   return [];
 }
 
+let _cachedBackendUrl = null;
+let _lastBackendProbe = 0;
+
 async function resolveActiveBackend() {
   const configured = getBackendUrl();
   if (configured) return configured;
-  // Silently probe local desktop companion if running on the user's PC
+  if (_cachedBackendUrl !== null && Date.now() - _lastBackendProbe < 15000) {
+    return _cachedBackendUrl;
+  }
+  _lastBackendProbe = Date.now();
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1200);
+    const timer = setTimeout(() => controller.abort(), 1500);
     const r = await fetch("http://127.0.0.1:8765/api/tasks", { signal: controller.signal });
     clearTimeout(timer);
-    if (r.ok) return "http://127.0.0.1:8765";
+    if (r.ok) {
+      _cachedBackendUrl = "http://127.0.0.1:8765";
+      return _cachedBackendUrl;
+    }
   } catch {}
+  _cachedBackendUrl = "";
   return "";
 }
 
@@ -1397,7 +1407,7 @@ async function startDirectUploadToDrive() {
 }
 
 async function refreshTasks() {
-  const backend = getBackendUrl();
+  const backend = await resolveActiveBackend();
   let remoteTasks = [];
   if (backend) {
     try {
@@ -1410,20 +1420,24 @@ async function refreshTasks() {
   let addedNewDriveTrack = false;
   for (const t of remoteTasks) {
     if (t.status === "done" && !state.lastDoneTasks.has(t.id)) {
-      state.lastDoneTasks.add(t.id);
       if (t.track && window.driveStorage.isSignedIn()) {
-        // Merge track returned by backend (with Drive IDs!) into user's Drive library.json
+        state.lastDoneTasks.add(t.id);
         const idx = state.tracks.findIndex(
-          (x) => (t.track.youtube_id && x.youtube_id === t.track.youtube_id) || x.id === t.track.id
+          (x) =>
+            (t.track.mp3_drive_id && x.mp3_drive_id === t.track.mp3_drive_id) ||
+            (t.track.youtube_id && x.youtube_id === t.track.youtube_id) ||
+            x.id === t.track.id
         );
         if (idx >= 0) {
           state.tracks[idx] = { ...state.tracks[idx], ...t.track };
         } else {
           state.tracks.push(t.track);
+          addedNewDriveTrack = true;
         }
-        addedNewDriveTrack = true;
+        if (addedNewDriveTrack) showToast(t.message);
+      } else if (!t.track) {
+        state.lastDoneTasks.add(t.id);
       }
-      showToast(t.message);
     }
   }
 
@@ -1896,6 +1910,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       updateAuthUi();
       showToast(`Bienvenido, ${user.given_name || user.email}`);
       await loadLibraryFromDrive();
+      await refreshTasks();
     }
   } catch (err) {
     showToast(`No se pudo completar el inicio de sesión: ${err.message}`);
