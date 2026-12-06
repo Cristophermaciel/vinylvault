@@ -125,17 +125,14 @@ function updateBackendHints() {
 }
 
 // =========================================================
-// GOOGLE SIGN-IN & DRIVE SYNC
+// GOOGLE SIGN-IN (DIRECT REDIRECT) & DRIVE SYNC
 // =========================================================
 async function handleGoogleLogin() {
   try {
-    const user = await window.driveStorage.signIn(true);
-    updateAuthUi();
-    showToast(`Conectado como ${user.email}. Cargando tu Google Drive...`);
-    await loadLibraryFromDrive();
+    window.driveStorage.redirectToGoogleLogin();
   } catch (err) {
     if (err.message === "NO_CLIENT_ID") {
-      showToast("Primero pega tu Google OAuth Client ID en Configuración.");
+      showToast("Falta configurar el Google Client ID en config.js o en ⚙ Configuración.");
       openSettingsModal();
     } else {
       showToast(`No se pudo iniciar sesión: ${err.message}`);
@@ -315,7 +312,7 @@ function applyFilter() {
 // =========================================================
 function switchView(view) {
   state.activeView = view;
-  document.querySelectorAll(".view-btn").forEach((b) => {
+  document.querySelectorAll(".view-btn, .mob-nav-btn[data-view]").forEach((b) => {
     b.classList.toggle("active", b.dataset.view === view);
   });
   $("shelfView").classList.toggle("active", view === "shelf");
@@ -1465,11 +1462,36 @@ function bindEvents() {
   $("logoutBtn").onclick = handleGoogleLogout;
 
   $("openSettingsBtn").onclick = openSettingsModal;
-  $("gateSettingsBtn").onclick = openSettingsModal;
+  if ($("gateSettingsBtn")) $("gateSettingsBtn").onclick = openSettingsModal;
   $("bannerOpenSettingsBtn").onclick = openSettingsModal;
   $("closeSettingsBtn").onclick = () => $("settingsModal").classList.add("hidden");
   $("cancelSettingsBtn").onclick = () => $("settingsModal").classList.add("hidden");
   $("saveSettingsBtn").onclick = saveSettings;
+
+  // Mobile bottom nav
+  document.querySelectorAll(".mob-nav-btn[data-view]").forEach((b) => {
+    b.onclick = () => switchView(b.dataset.view);
+  });
+  if ($("mobAddBtn")) $("mobAddBtn").onclick = openDownloadModal;
+
+  // Touch swipe on Shelf & Crate (Mobile friendly)
+  let touchStartX = 0;
+  let touchStartY = 0;
+  $("shelfViewport").addEventListener("touchstart", (e) => {
+    touchStartX = e.touches[0].clientX;
+  }, { passive: true });
+  $("shelfViewport").addEventListener("touchend", (e) => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 36) moveShelf(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  $("crateBox").addEventListener("touchstart", (e) => {
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  $("crateBox").addEventListener("touchend", (e) => {
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dy) > 34) moveShelf(dy < 0 ? 1 : -1);
+  }, { passive: true });
 
   $("openDownloadBtn").onclick = openDownloadModal;
   $("emptyDownloadBtn").onclick = openDownloadModal;
@@ -1709,12 +1731,71 @@ function bindEvents() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+// =========================================================
+// PWA INSTALL PROMPT (Android / Desktop Chrome / iOS Safari)
+// =========================================================
+let deferredInstallPrompt = null;
+
+function setupPwaInstall() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
+  const installBtns = [ $("installAppBtn"), $("gateInstallBtn") ].filter(Boolean);
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  if (isIos && !isStandalone) {
+    installBtns.forEach((b) => b.classList.remove("hidden"));
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    installBtns.forEach((b) => b.classList.remove("hidden"));
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    installBtns.forEach((b) => b.classList.add("hidden"));
+    showToast("¡VinylVault instalada en tu dispositivo!");
+  });
+
+  installBtns.forEach((btn) => {
+    btn.onclick = async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+      } else if (isIos) {
+        showToast("En iPhone/iPad: toca el botón Compartir (⬆) y elige 'Añadir a pantalla de inicio'.");
+      } else {
+        showToast("Abre el menú de tu navegador y elige 'Instalar aplicación' o 'Añadir a pantalla de inicio'.");
+      }
+    };
+  });
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
   initVuMeterLeds();
   setupInteractiveNeedle();
   bindEvents();
+  setupPwaInstall();
   updateBackendHints();
   updateAuthUi();
+
+  // Auto-restore Google session if returning from Google OAuth redirect or active session
+  try {
+    const user = await window.driveStorage.restoreSessionFromRedirectOrStorage();
+    if (user) {
+      updateAuthUi();
+      showToast(`Bienvenido, ${user.given_name || user.email}`);
+      await loadLibraryFromDrive();
+    }
+  } catch (err) {
+    showToast(`No se pudo completar el inicio de sesión: ${err.message}`);
+  }
+
   requestAnimationFrame(animationLoop);
   setInterval(refreshTasks, 2500);
 });

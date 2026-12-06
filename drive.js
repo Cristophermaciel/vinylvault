@@ -20,6 +20,68 @@ class GoogleDriveStorage {
     this.pendingBlobs = new Map();
   }
 
+  getRedirectUri() {
+    return window.location.origin + window.location.pathname;
+  }
+
+  async restoreSessionFromRedirectOrStorage() {
+    // 1. Check OAuth 2.0 implicit redirect hash (#access_token=...)
+    if (window.location.hash && window.location.hash.includes("access_token=")) {
+      const params = new URLSearchParams(window.location.hash.slice(1));
+      const token = params.get("access_token");
+      const expiresIn = Number(params.get("expires_in") || 3500);
+      // Clean URL immediately so token isn't visible in address bar
+      window.history.replaceState(null, "", this.getRedirectUri());
+      if (token) {
+        this.accessToken = token;
+        this.tokenExpiry = Date.now() + (expiresIn - 60) * 1000;
+        sessionStorage.setItem("vv_access_token", this.accessToken);
+        sessionStorage.setItem("vv_token_expiry", String(this.tokenExpiry));
+        await this.fetchUserProfile();
+        await this.ensureFolderStructure();
+        return this.user;
+      }
+    }
+
+    // 2. Restore from sessionStorage if still valid
+    const savedToken = sessionStorage.getItem("vv_access_token");
+    const savedExpiry = Number(sessionStorage.getItem("vv_token_expiry") || 0);
+    if (savedToken && Date.now() < savedExpiry) {
+      this.accessToken = savedToken;
+      this.tokenExpiry = savedExpiry;
+      try {
+        await this.fetchUserProfile();
+        await this.ensureFolderStructure();
+        return this.user;
+      } catch {
+        this.signOut();
+      }
+    }
+    return null;
+  }
+
+  redirectToGoogleLogin() {
+    const clientId = this.getClientId();
+    if (!clientId) {
+      throw new Error("NO_CLIENT_ID");
+    }
+    const scopes = [
+      "https://www.googleapis.com/auth/drive.file",
+      "https://www.googleapis.com/auth/userinfo.email",
+      "https://www.googleapis.com/auth/userinfo.profile",
+    ].join(" ");
+
+    const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    authUrl.searchParams.set("client_id", clientId);
+    authUrl.searchParams.set("redirect_uri", this.getRedirectUri());
+    authUrl.searchParams.set("response_type", "token");
+    authUrl.searchParams.set("scope", scopes);
+    authUrl.searchParams.set("include_granted_scopes", "true");
+    authUrl.searchParams.set("prompt", "select_account");
+
+    window.location.href = authUrl.toString();
+  }
+
   getClientId() {
     return (
       localStorage.getItem("vv_google_client_id") ||
@@ -86,6 +148,8 @@ class GoogleDriveStorage {
         window.google.accounts.oauth2.revoke(this.accessToken, () => {});
       } catch {}
     }
+    sessionStorage.removeItem("vv_access_token");
+    sessionStorage.removeItem("vv_token_expiry");
     this.accessToken = null;
     this.tokenExpiry = 0;
     this.user = null;

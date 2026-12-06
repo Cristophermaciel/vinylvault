@@ -623,7 +623,7 @@ async def root():
 
 @app.get("/{asset_name}")
 async def root_assets(asset_name: str):
-    if asset_name in ("styles.css", "app.js", "drive.js", "config.js"):
+    if asset_name in ("styles.css", "app.js", "drive.js", "config.js", "manifest.json", "sw.js", "icon-192.png", "icon-512.png"):
         p = BASE_DIR / asset_name
         if p.exists():
             return FileResponse(p)
