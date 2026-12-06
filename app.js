@@ -1143,22 +1143,28 @@ let _cachedBackendUrl = null;
 let _lastBackendProbe = 0;
 
 async function resolveActiveBackend() {
-  const configured = getBackendUrl();
-  if (configured) return configured;
   if (_cachedBackendUrl !== null && Date.now() - _lastBackendProbe < 15000) {
     return _cachedBackendUrl;
   }
   _lastBackendProbe = Date.now();
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1500);
-    const r = await fetch("http://127.0.0.1:8765/api/tasks", { signal: controller.signal });
-    clearTimeout(timer);
-    if (r.ok) {
-      _cachedBackendUrl = "http://127.0.0.1:8765";
-      return _cachedBackendUrl;
-    }
-  } catch {}
+  // Prefer local residential server if running on the user's PC (avoids datacenter IP limits)
+  if (location.hostname === "127.0.0.1" || location.hostname === "localhost" || window.innerWidth > 768) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 900);
+      const r = await fetch("http://127.0.0.1:8765/api/tasks", { signal: controller.signal });
+      clearTimeout(timer);
+      if (r.ok) {
+        _cachedBackendUrl = "http://127.0.0.1:8765";
+        return _cachedBackendUrl;
+      }
+    } catch {}
+  }
+  const configured = getBackendUrl();
+  if (configured) {
+    _cachedBackendUrl = configured;
+    return configured;
+  }
   _cachedBackendUrl = "";
   return "";
 }

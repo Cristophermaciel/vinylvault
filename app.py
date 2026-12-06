@@ -388,17 +388,45 @@ def append_track_to_drive_library(track: Dict[str, Any], root_folder_id: str, ac
             pass
 
 
+YOUTUBE_COOKIE_FILE: Optional[Path] = None
+
+
+def get_yt_cookie_file() -> Optional[str]:
+    global YOUTUBE_COOKIE_FILE
+    raw = os.environ.get("YOUTUBE_COOKIES", "").strip()
+    if not raw:
+        local_ck = BASE_DIR / "cookies.txt"
+        return str(local_ck) if local_ck.exists() else None
+    if YOUTUBE_COOKIE_FILE and YOUTUBE_COOKIE_FILE.exists():
+        return str(YOUTUBE_COOKIE_FILE)
+    try:
+        ck_path = Path(tempfile.gettempdir()) / "tocadisco_yt_cookies.txt"
+        ck_path.write_text(raw, encoding="utf-8")
+        YOUTUBE_COOKIE_FILE = ck_path
+        return str(ck_path)
+    except Exception:
+        return None
+
+
+def base_ydl_opts(**extra: Any) -> Dict[str, Any]:
+    opts: Dict[str, Any] = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "nocheckcertificate": True,
+    }
+    ck = get_yt_cookie_file()
+    if ck:
+        opts["cookiefile"] = ck
+    opts.update(extra)
+    return opts
+
+
 def run_download_worker(task_id: str, req: DownloadRequest) -> None:
     try:
         update_task(task_id, status="downloading", progress=5, message="Obteniendo información de YouTube...")
 
-        ydl_info_opts = {
-            "quiet": True,
-            "no_warnings": True,
-            "skip_download": True,
-            "noplaylist": True,
-            "nocheckcertificate": True,
-        }
+        ydl_info_opts = base_ydl_opts(skip_download=True)
         with yt_dlp.YoutubeDL(ydl_info_opts) as ydl:
             info = ydl.extract_info(req.url, download=False)
 
@@ -502,22 +530,18 @@ def run_download_worker(task_id: str, req: DownloadRequest) -> None:
                     update_task(task_id, progress=base_pct + int(span_pct * 0.9), message="Convirtiendo a MP3 y embebiendo carátula...")
 
             mp3_template = str(work_mp3_dir / f"{base_name}.%(ext)s")
-            ydl_mp3_opts = {
-                "format": "bestaudio/best",
-                "outtmpl": mp3_template,
-                "noplaylist": True,
-                "quiet": True,
-                "no_warnings": True,
-                "nocheckcertificate": True,
-                "progress_hooks": [mp3_hook],
-                "postprocessors": [
+            ydl_mp3_opts = base_ydl_opts(
+                format="bestaudio/best",
+                outtmpl=mp3_template,
+                progress_hooks=[mp3_hook],
+                postprocessors=[
                     {
                         "key": "FFmpegExtractAudio",
                         "preferredcodec": "mp3",
                         "preferredquality": "192",
                     }
                 ],
-            }
+            )
             with yt_dlp.YoutubeDL(ydl_mp3_opts) as ydl:
                 ydl.download([req.url])
 
@@ -548,16 +572,12 @@ def run_download_worker(task_id: str, req: DownloadRequest) -> None:
                     update_task(task_id, progress=min(base_pct + span_pct, 96), message="Procesando video MP4...")
 
             vid_template = str(work_vid_dir / f"{base_name}.%(ext)s")
-            ydl_vid_opts = {
-                "format": "bestvideo[height<=1080][ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best",
-                "merge_output_format": "mp4",
-                "outtmpl": vid_template,
-                "noplaylist": True,
-                "quiet": True,
-                "no_warnings": True,
-                "nocheckcertificate": True,
-                "progress_hooks": [vid_hook],
-            }
+            ydl_vid_opts = base_ydl_opts(
+                format="bestvideo[height<=1080][ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best",
+                merge_output_format="mp4",
+                outtmpl=vid_template,
+                progress_hooks=[vid_hook],
+            )
             with yt_dlp.YoutubeDL(ydl_vid_opts) as ydl:
                 ydl.download([req.url])
 
