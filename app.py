@@ -684,11 +684,11 @@ async def root():
 
 @app.get("/{asset_name}")
 async def root_assets(asset_name: str):
-    if asset_name in ("styles.css", "app.js", "drive.js", "config.js", "manifest.json", "sw.js", "icon-192.png", "icon-512.png", "VinylVault.apk"):
+    if asset_name in ("styles.css", "app.js", "drive.js", "config.js", "manifest.json", "sw.js", "icon-192.png", "icon-512.png", "TocaDiscoIngeniero.apk", "VinylVault.apk"):
         p = BASE_DIR / asset_name
         if p.exists():
-            if asset_name == "VinylVault.apk":
-                return FileResponse(p, media_type="application/vnd.android.package-archive", filename="VinylVault.apk")
+            if asset_name.endswith(".apk"):
+                return FileResponse(p, media_type="application/vnd.android.package-archive", filename=asset_name)
             return FileResponse(p)
     raise HTTPException(status_code=404, detail="Not found")
 

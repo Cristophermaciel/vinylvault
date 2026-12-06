@@ -1,7 +1,7 @@
 {
-  "name": "VinylVault — Tu Colección de Vinilos",
-  "short_name": "VinylVault",
-  "description": "Reproductor de vinilos 3D interactivo con tu música MP3, videos MP4 y carátulas en tu Google Drive.",
+  "name": "TocaDiscoIngeniero — Tu Colección de Vinilos",
+  "short_name": "TocaDiscoIngeniero",
+  "description": "Reproductor de vinilos 3D interactivo con tu música MP3, videos MP4 y carátulas en tu Google Drive. Creado por Cristopher Maciel. Ing. En Sistemas sin fines de lucro.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

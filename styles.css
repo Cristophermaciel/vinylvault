@@ -2330,6 +2330,7 @@ input[type="file"] {
   .view-switcher,
   .genre-bar,
   #openDownloadBtn,
+  #openThemeBtn,
   .brand-sub {
     display: none !important;
   }
@@ -2385,7 +2386,7 @@ input[type="file"] {
     height: calc(64px + env(safe-area-inset-bottom, 0px));
     padding-bottom: env(safe-area-inset-bottom, 0px);
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     background: rgba(18, 11, 8, 0.96);
     backdrop-filter: blur(16px);
     border-top: 1px solid var(--border);
@@ -2926,4 +2927,41 @@ body[data-theme="synth"] .crate-front-wood {
 
 .apk-download-cta .android-svg {
   color: #fff;
+}
+
+/* CREDITS FOOTER & BANNERS */
+.credits-footer {
+  position: fixed;
+  left: 16px;
+  bottom: 8px;
+  z-index: 25;
+  font-size: 11px;
+  color: rgba(250, 243, 235, 0.55);
+  pointer-events: none;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.credits-banner {
+  margin-top: 12px;
+  font-size: 12px;
+  color: rgba(250, 243, 235, 0.72);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border);
+}
+
+.credits-modal-footer {
+  padding: 12px 20px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+@media (max-width: 768px) {
+  .credits-footer {
+    display: none;
+  }
 }

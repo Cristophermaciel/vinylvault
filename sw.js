@@ -1,4 +1,4 @@
-const CACHE_NAME = "vinylvault-pwa-v1";
+const CACHE_NAME = "tocadisco-pwa-v2";
 const CORE_ASSETS = [
   "./",
   "./index.html",

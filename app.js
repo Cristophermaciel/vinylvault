@@ -668,11 +668,44 @@ async function loadTrack(idx, autoPlay = true) {
   }
 }
 
+function updateMediaSession(playing) {
+  const alb = state.currentAlbum;
+  const tr = alb?.tracks[state.currentTrackIndex];
+  const title = tr?.title || "TocaDiscoIngeniero";
+  const artist = alb?.artist || "Creado por Cristopher Maciel";
+  const album = alb?.album || "TocaDiscoIngeniero";
+  const artwork = alb?.resolved_cover || "./icon-512.png";
+
+  if ("mediaSession" in navigator) {
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title,
+        artist,
+        album,
+        artwork: [{ src: artwork, sizes: "512x512", type: "image/jpeg" }],
+      });
+      navigator.mediaSession.playbackState = playing ? "playing" : "paused";
+      navigator.mediaSession.setActionHandler("play", () => { if (!state.isPlaying) togglePlayPause(); });
+      navigator.mediaSession.setActionHandler("pause", () => { if (state.isPlaying) togglePlayPause(); });
+      navigator.mediaSession.setActionHandler("previoustrack", () => playPrevTrack());
+      navigator.mediaSession.setActionHandler("nexttrack", () => playNextTrack());
+    } catch {}
+  }
+
+  // Notify native Android APK foreground service so music keeps playing in background!
+  if (window.TocaDiscoAndroid && typeof window.TocaDiscoAndroid.onPlaybackState === "function") {
+    try {
+      window.TocaDiscoAndroid.onPlaybackState(Boolean(playing), String(title), String(artist));
+    } catch {}
+  }
+}
+
 function setPlayingState(playing) {
   state.isPlaying = playing;
   $("lcdDot").classList.toggle("playing", playing);
   $("startLed").classList.toggle("on", playing);
   updateTonearmAngle();
+  updateMediaSession(playing);
 }
 
 function togglePlayPause() {
@@ -1588,6 +1621,7 @@ function bindEvents() {
     b.onclick = () => switchView(b.dataset.view);
   });
   if ($("mobAddBtn")) $("mobAddBtn").onclick = openDownloadModal;
+  if ($("mobThemeBtn")) $("mobThemeBtn").onclick = () => $("themeModal").classList.remove("hidden");
 
   // Touch swipe on Shelf & Crate (Mobile friendly)
   let touchStartX = 0;
@@ -1859,7 +1893,12 @@ function setupPwaInstall() {
   }
 
   const installBtns = [ $("installAppBtn"), $("gateInstallBtn") ].filter(Boolean);
-  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+  const isNativeApk = Boolean(window.TocaDiscoAndroid);
+  const isStandalone = isNativeApk || window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+
+  if (isNativeApk && $("topApkBtn")) {
+    $("topApkBtn").classList.add("hidden");
+  }
 
   // Always show the Install App button when not already running as an installed app
   if (!isStandalone) {
