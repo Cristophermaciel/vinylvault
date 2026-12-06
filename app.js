@@ -1321,6 +1321,7 @@ async function startYoutubeDownloadToDrive() {
     download_video: downloadVideo,
     google_access_token: window.driveStorage.accessToken,
     drive_folders: window.driveStorage.folders,
+    client_id: window.driveStorage.user?.email || "",
   };
 
   try {
@@ -1444,7 +1445,8 @@ async function refreshTasks() {
   let remoteTasks = [];
   if (backend) {
     try {
-      const res = await fetch(`${backend}/api/tasks`);
+      const cid = window.driveStorage.user?.email ? `?client_id=${encodeURIComponent(window.driveStorage.user.email)}` : "";
+      const res = await fetch(`${backend}/api/tasks${cid}`);
       const data = await res.json();
       remoteTasks = data.tasks || [];
     } catch {}
@@ -1793,6 +1795,7 @@ function bindEvents() {
         download_video: true,
         google_access_token: window.driveStorage.accessToken,
         drive_folders: window.driveStorage.folders,
+        client_id: window.driveStorage.user?.email || "",
       }),
     });
     showToast(`Descargando video MP4 de "${tr.title}" a tu Google Drive...`);

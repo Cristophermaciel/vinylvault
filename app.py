@@ -268,6 +268,7 @@ class DownloadRequest(BaseModel):
     download_video: bool = True
     google_access_token: Optional[str] = None
     drive_folders: Optional[Dict[str, str]] = None
+    client_id: Optional[str] = None
 
 
 def upload_file_to_google_drive(
@@ -443,12 +444,37 @@ def run_download_worker(task_id: str, req: DownloadRequest) -> None:
         if not cover_url:
             cover_url = yt_thumb
 
-        # Download cover locally
+        # Use isolated temp directories per download when uploading directly to user's Google Drive
+        use_drive = bool(req.google_access_token and req.drive_folders)
+        tmp_dir_obj = tempfile.TemporaryDirectory(prefix="tdi_") if use_drive else None
+        work_mp3_dir = Path(tmp_dir_obj.name) if tmp_dir_obj else MP3_DIR
+        work_vid_dir = Path(tmp_dir_obj.name) if tmp_dir_obj else VIDEO_DIR
+        work_cov_dir = Path(tmp_dir_obj.name) if tmp_dir_obj else COVER_DIR
+
+        # Download cover locally / temp
         cover_stem = f"{safe_filename(artist, 30)}_{safe_filename(album, 30)}_{yt_id}"
-        cover_file = download_cover_sync(cover_url, cover_stem)
-        if not cover_file and yt_thumb and cover_url != yt_thumb:
-            cover_file = download_cover_sync(yt_thumb, cover_stem)
-        cover_path = (COVER_DIR / cover_file) if cover_file else None
+        cover_file = None
+        cover_path = None
+        try:
+            if cover_url:
+                with httpx.Client(timeout=15.0, follow_redirects=True) as client:
+                    resp = client.get(cover_url)
+                    if resp.status_code == 200 and resp.content:
+                        ctype = resp.headers.get("content-type", "").lower()
+                        ext = ".png" if "png" in ctype else ".webp" if "webp" in ctype else ".jpg"
+                        cover_file = f"{cover_stem}{ext}"
+                        cover_path = work_cov_dir / cover_file
+                        cover_path.write_bytes(resp.content)
+            if not cover_file and yt_thumb and cover_url != yt_thumb:
+                with httpx.Client(timeout=15.0, follow_redirects=True) as client:
+                    resp = client.get(yt_thumb)
+                    if resp.status_code == 200 and resp.content:
+                        cover_file = f"{cover_stem}.jpg"
+                        cover_path = work_cov_dir / cover_file
+                        cover_path.write_bytes(resp.content)
+        except Exception:
+            cover_file = None
+            cover_path = None
 
         base_name = safe_filename(f"{artist} - {title} [{yt_id}]", 95)
         mp3_filename: Optional[str] = None
@@ -475,7 +501,7 @@ def run_download_worker(task_id: str, req: DownloadRequest) -> None:
                 elif d.get("status") == "finished":
                     update_task(task_id, progress=base_pct + int(span_pct * 0.9), message="Convirtiendo a MP3 y embebiendo carátula...")
 
-            mp3_template = str(MP3_DIR / f"{base_name}.%(ext)s")
+            mp3_template = str(work_mp3_dir / f"{base_name}.%(ext)s")
             ydl_mp3_opts = {
                 "format": "bestaudio/best",
                 "outtmpl": mp3_template,
@@ -495,7 +521,7 @@ def run_download_worker(task_id: str, req: DownloadRequest) -> None:
             with yt_dlp.YoutubeDL(ydl_mp3_opts) as ydl:
                 ydl.download([req.url])
 
-            expected_mp3 = MP3_DIR / f"{base_name}.mp3"
+            expected_mp3 = work_mp3_dir / f"{base_name}.mp3"
             if expected_mp3.exists():
                 mp3_filename = expected_mp3.name
                 embed_mp3_tags(expected_mp3, title, artist, album, genre, year, cover_path)
@@ -521,7 +547,7 @@ def run_download_worker(task_id: str, req: DownloadRequest) -> None:
                 elif d.get("status") == "finished":
                     update_task(task_id, progress=min(base_pct + span_pct, 96), message="Procesando video MP4...")
 
-            vid_template = str(VIDEO_DIR / f"{base_name}.%(ext)s")
+            vid_template = str(work_vid_dir / f"{base_name}.%(ext)s")
             ydl_vid_opts = {
                 "format": "bestvideo[height<=1080][ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best",
                 "merge_output_format": "mp4",
@@ -535,17 +561,17 @@ def run_download_worker(task_id: str, req: DownloadRequest) -> None:
             with yt_dlp.YoutubeDL(ydl_vid_opts) as ydl:
                 ydl.download([req.url])
 
-            expected_vid = VIDEO_DIR / f"{base_name}.mp4"
+            expected_vid = work_vid_dir / f"{base_name}.mp4"
             if expected_vid.exists():
                 video_filename = expected_vid.name
             else:
-                # Fallback search in case ext differed
-                for f in VIDEO_DIR.glob(f"{base_name}.*"):
-                    video_filename = f.name
-                    break
+                for f in work_vid_dir.glob(f"{base_name}.*"):
+                    if f.suffix.lower() in (".mp4", ".mkv", ".webm"):
+                        video_filename = f.name
+                        break
 
         # Upload directly to user's Google Drive if token & folders were provided
-        if req.google_access_token and req.drive_folders:
+        if use_drive:
             update_task(task_id, progress=88, message="Subiendo archivos a tu Google Drive...")
             cover_drive_id = None
             mp3_drive_id = None
@@ -557,30 +583,23 @@ def run_download_worker(task_id: str, req: DownloadRequest) -> None:
                     cover_path, mime, req.drive_folders["covers"], req.google_access_token
                 )
             if mp3_filename and req.drive_folders.get("mp3"):
-                mp3_p = MP3_DIR / mp3_filename
+                mp3_p = work_mp3_dir / mp3_filename
                 if mp3_p.exists():
                     update_task(task_id, progress=92, message="Subiendo MP3 a tu Google Drive...")
                     mp3_drive_id = upload_file_to_google_drive(
                         mp3_p, "audio/mpeg", req.drive_folders["mp3"], req.google_access_token
                     )
-                    try:
-                        mp3_p.unlink()
-                    except Exception:
-                        pass
             if video_filename and req.drive_folders.get("videos"):
-                vid_p = VIDEO_DIR / video_filename
+                vid_p = work_vid_dir / video_filename
                 if vid_p.exists():
                     update_task(task_id, progress=96, message="Subiendo Video MP4 a tu Google Drive...")
                     video_drive_id = upload_file_to_google_drive(
                         vid_p, "video/mp4", req.drive_folders["videos"], req.google_access_token
                     )
-                    try:
-                        vid_p.unlink()
-                    except Exception:
-                        pass
-            if cover_path and cover_path.exists():
+
+            if tmp_dir_obj:
                 try:
-                    cover_path.unlink()
+                    tmp_dir_obj.cleanup()
                 except Exception:
                     pass
 
@@ -774,6 +793,7 @@ async def start_download(req: DownloadRequest):
     with tasks_lock:
         download_tasks[task_id] = {
             "id": task_id,
+            "client_id": req.client_id or "",
             "title": req.title or req.url,
             "artist": req.artist or "",
             "status": "queued",
@@ -789,9 +809,12 @@ async def start_download(req: DownloadRequest):
 
 
 @app.get("/api/tasks")
-async def get_tasks():
+async def get_tasks(client_id: Optional[str] = None):
     with tasks_lock:
-        tasks = sorted(download_tasks.values(), key=lambda x: x["created_at"], reverse=True)
+        tasks = list(download_tasks.values())
+        if client_id:
+            tasks = [t for t in tasks if t.get("client_id") == client_id]
+        tasks.sort(key=lambda x: x["created_at"], reverse=True)
         return {"tasks": tasks[:20]}
 
 
