@@ -417,7 +417,7 @@ def base_ydl_opts(**extra: Any) -> Dict[str, Any]:
         "no_warnings": True,
         "noplaylist": True,
         "nocheckcertificate": True,
-        "js_runtimes": {"node": {}},
+        "js_runtimes": {"deno": {}, "node": {}},
         "remote_components": ["ejs:github"],
     }
     ck = get_yt_cookie_file()
@@ -831,6 +831,61 @@ async def start_download(req: DownloadRequest):
     t = threading.Thread(target=run_download_worker, args=(task_id, req), daemon=True)
     t.start()
     return {"task_id": task_id}
+
+
+@app.get("/api/debug/test")
+async def debug_test(url: str = Query("https://www.youtube.com/watch?v=ZjwCEVLn8V0")):
+    import shutil
+    import subprocess
+
+    deno_bin = shutil.which("deno")
+    deno_ver = None
+    if deno_bin:
+        try:
+            deno_ver = subprocess.check_output([deno_bin, "--version"], text=True, timeout=5).splitlines()[0]
+        except Exception as e:
+            deno_ver = str(e)
+
+    ck = get_yt_cookie_file()
+    ck_lines = 0
+    if ck and Path(ck).exists():
+        ck_lines = len(Path(ck).read_text(encoding="utf-8", errors="ignore").splitlines())
+
+    def _probe():
+        warnings_list: List[str] = []
+
+        class _Logger:
+            def debug(self, msg):
+                pass
+            def warning(self, msg):
+                warnings_list.append(str(msg))
+            def error(self, msg):
+                warnings_list.append("ERR: " + str(msg))
+
+        opts = base_ydl_opts(skip_download=True, ignore_no_formats_error=True, logger=_Logger(), quiet=False, no_warnings=False)
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+        fmts = info.get("formats") or []
+        audio_fmts = [f for f in fmts if f.get("acodec") and f.get("acodec") != "none"]
+        video_fmts = [f for f in fmts if f.get("vcodec") and f.get("vcodec") != "none"]
+        return {
+            "title": info.get("title"),
+            "total_formats": len(fmts),
+            "audio_formats": len(audio_fmts),
+            "video_formats": len(video_fmts),
+            "sample_audio": [f"{f.get('format_id')}:{f.get('ext')}:{f.get('acodec')}" for f in audio_fmts[:5]],
+            "sample_video": [f"{f.get('format_id')}:{f.get('ext')}:{f.get('height')}p" for f in video_fmts[:5]],
+            "warnings": warnings_list[:15],
+        }
+
+    probe = await asyncio.to_thread(_probe)
+    return {
+        "yt_dlp_version": yt_dlp.version.__version__,
+        "deno": deno_ver,
+        "cookies_loaded": bool(ck),
+        "cookie_lines": ck_lines,
+        "probe": probe,
+    }
 
 
 @app.get("/api/tasks")
