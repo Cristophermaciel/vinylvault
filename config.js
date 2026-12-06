@@ -1,8 +1,8 @@
-// Configuración por defecto de VinylVault (GitHub Pages + Google Drive)
+// Configuración oficial de TocaDiscoIngeniero (GitHub Pages + Google Drive + YouTube Cloud)
 window.VINYLVAULT_CONFIG = {
-  // Google OAuth 2.0 Client ID oficial de VinylVault
+  // Google OAuth 2.0 Client ID oficial de TocaDiscoIngeniero
   GOOGLE_CLIENT_ID: "718700664334-e0o3fuo0vt7pc1ukpade3urt7etgg96a.apps.googleusercontent.com",
 
-  // URL opcional del backend de descarga de YouTube (app.py en Render/Railway o http://127.0.0.1:8765)
-  YOUTUBE_BACKEND_URL: "",
+  // Servidor oficial de búsqueda y descarga de YouTube -> Google Drive (Render Free)
+  YOUTUBE_BACKEND_URL: "https://tocadiscoingeniero-api.onrender.com",
 };
