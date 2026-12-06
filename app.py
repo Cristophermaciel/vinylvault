@@ -395,13 +395,16 @@ def get_yt_cookie_file() -> Optional[str]:
     global YOUTUBE_COOKIE_FILE
     raw = os.environ.get("YOUTUBE_COOKIES", "").strip()
     if not raw:
-        local_ck = BASE_DIR / "cookies.txt"
-        return str(local_ck) if local_ck.exists() else None
+        for candidate in (Path("/etc/secrets/cookies.txt"), BASE_DIR / "cookies.txt"):
+            if candidate.exists():
+                return str(candidate)
+        return None
     if YOUTUBE_COOKIE_FILE and YOUTUBE_COOKIE_FILE.exists():
         return str(YOUTUBE_COOKIE_FILE)
     try:
+        normalized = raw.replace("\\r\\n", "\n").replace("\\n", "\n")
         ck_path = Path(tempfile.gettempdir()) / "tocadisco_yt_cookies.txt"
-        ck_path.write_text(raw, encoding="utf-8")
+        ck_path.write_text(normalized, encoding="utf-8")
         YOUTUBE_COOKIE_FILE = ck_path
         return str(ck_path)
     except Exception:
@@ -531,7 +534,7 @@ def run_download_worker(task_id: str, req: DownloadRequest) -> None:
 
             mp3_template = str(work_mp3_dir / f"{base_name}.%(ext)s")
             ydl_mp3_opts = base_ydl_opts(
-                format="bestaudio/best",
+                format="bestaudio[ext=m4a]/bestaudio/best",
                 outtmpl=mp3_template,
                 progress_hooks=[mp3_hook],
                 postprocessors=[
@@ -573,7 +576,7 @@ def run_download_worker(task_id: str, req: DownloadRequest) -> None:
 
             vid_template = str(work_vid_dir / f"{base_name}.%(ext)s")
             ydl_vid_opts = base_ydl_opts(
-                format="bestvideo[height<=1080][ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best",
+                format="bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720]+bestaudio/best[height<=720]/best",
                 merge_output_format="mp4",
                 outtmpl=vid_template,
                 progress_hooks=[vid_hook],
