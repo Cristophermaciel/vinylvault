@@ -614,6 +614,39 @@
     </div>
   </div>
 
+  <!-- MODAL: INSTALL WEBAPP GUIDE (Fallback for iOS / browsers without prompt) -->
+  <div class="modal-overlay hidden" id="installGuideModal">
+    <div class="modal-card medium" style="height:auto; max-height:85dvh; border-radius:16px; margin:16px;">
+      <div class="modal-header">
+        <div>
+          <h2>📲 Instalar VinylVault en tu teléfono</h2>
+          <p class="modal-sub">Úsala como app en pantalla completa desde tu escritorio</p>
+        </div>
+        <button class="modal-close" id="closeInstallGuideBtn">✕</button>
+      </div>
+      <div class="edit-album-body">
+        <div class="settings-box">
+          <p style="font-size:14px; font-weight:700; color:#fbbf24;">En Android (Chrome / Edge / Samsung):</p>
+          <p style="font-size:13.5px; line-height:1.55; color:#faf3eb;">
+            1. Toca el menú <strong>⋮</strong> en la esquina superior derecha del navegador.<br />
+            2. Toca <strong>"Instalar aplicación"</strong> o <strong>"Añadir a pantalla de inicio"</strong>.<br />
+            3. Confirma en <strong>Instalar</strong> y aparecerá el ícono de VinylVault en tu escritorio.
+          </p>
+        </div>
+        <div class="settings-box">
+          <p style="font-size:14px; font-weight:700; color:#fbbf24;">En iPhone / iPad (Safari):</p>
+          <p style="font-size:13.5px; line-height:1.55; color:#faf3eb;">
+            1. Toca el botón <strong>Compartir (⬆)</strong> abajo en la barra de Safari.<br />
+            2. Desliza hacia abajo y toca <strong>"Añadir a pantalla de inicio"</strong> → <strong>Añadir</strong>.
+          </p>
+        </div>
+        <div class="modal-footer-actions">
+          <button class="primary-btn" id="okInstallGuideBtn">Entendido</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: VISUAL THEME PICKER (Clásico, Rockero, Metalero, Hip-Hop, Jazz, Synthwave) -->
   <div class="modal-overlay hidden" id="themeModal">
     <div class="modal-card medium">

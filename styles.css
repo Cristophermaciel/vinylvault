@@ -2588,7 +2588,7 @@ input[type="file"] {
     height: 380px;
   }
 
-  /* Modals full-screen friendly on mobile */
+  /* Modals full-screen friendly on mobile with smooth scrolling */
   .modal-overlay {
     padding: 0;
   }
@@ -2600,12 +2600,38 @@ input[type="file"] {
     height: 100dvh;
     max-height: 100dvh;
     border-radius: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #youtubeModePanel,
+  #uploadModePanel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+    overflow: visible;
   }
 
   .downloader-body {
     grid-template-columns: 1fr;
     max-height: none;
-    flex: 1;
+    overflow: visible;
+    padding: 12px 14px 24px;
+    gap: 16px;
+  }
+
+  .yt-results-list {
+    max-height: 230px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px;
+  }
+
+  .queue-section {
+    flex-shrink: 0;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
   }
 
   .cover-preview-row {

@@ -1186,6 +1186,13 @@ async function selectYtItem(item, rowEl) {
   $("configEmpty").classList.add("hidden");
   $("configForm").classList.remove("hidden");
 
+  // On mobile, smoothly scroll directly to the download options & cover picker
+  if (window.innerWidth <= 768) {
+    setTimeout(() => {
+      $("ytConfigCol").scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+  }
+
   $("cfgTitle").value = item.title || "";
   $("cfgArtist").value = item.artist || "";
   $("cfgAlbum").value = item.title || "";
@@ -1839,9 +1846,9 @@ function setupPwaInstall() {
 
   const installBtns = [ $("installAppBtn"), $("gateInstallBtn") ].filter(Boolean);
   const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
-  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
-  if (isIos && !isStandalone) {
+  // Always show the Install App button when not already running as an installed app
+  if (!isStandalone) {
     installBtns.forEach((b) => b.classList.remove("hidden"));
   }
 
@@ -1854,8 +1861,11 @@ function setupPwaInstall() {
   window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
     installBtns.forEach((b) => b.classList.add("hidden"));
-    showToast("¡VinylVault instalada en tu dispositivo!");
+    showToast("¡VinylVault instalada en tu teléfono!");
   });
+
+  if ($("closeInstallGuideBtn")) $("closeInstallGuideBtn").onclick = () => $("installGuideModal").classList.add("hidden");
+  if ($("okInstallGuideBtn")) $("okInstallGuideBtn").onclick = () => $("installGuideModal").classList.add("hidden");
 
   installBtns.forEach((btn) => {
     btn.onclick = async () => {
@@ -1863,10 +1873,8 @@ function setupPwaInstall() {
         deferredInstallPrompt.prompt();
         await deferredInstallPrompt.userChoice;
         deferredInstallPrompt = null;
-      } else if (isIos) {
-        showToast("En iPhone/iPad: toca el botón Compartir (⬆) y elige 'Añadir a pantalla de inicio'.");
       } else {
-        showToast("Abre el menú de tu navegador y elige 'Instalar aplicación' o 'Añadir a pantalla de inicio'.");
+        $("installGuideModal").classList.remove("hidden");
       }
     };
   });
