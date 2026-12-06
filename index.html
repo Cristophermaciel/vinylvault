@@ -584,6 +584,41 @@
     </div>
   </div>
 
+  <!-- MODAL: FRIENDLY GOOGLE DRIVE PERMISSION NOTICE -->
+  <div class="modal-overlay hidden" id="driveConsentModal">
+    <div class="modal-card medium">
+      <div class="modal-header">
+        <div>
+          <h2>Conectar tu Google Drive</h2>
+          <p class="modal-sub">Tu música, videos y carátulas siempre en tu propia nube</p>
+        </div>
+        <button class="modal-close" id="closeDriveConsentBtn">✕</button>
+      </div>
+      <div class="edit-album-body">
+        <div class="settings-box">
+          <p style="font-size:14px; line-height:1.55; color:#faf3eb;">
+            Al iniciar sesión con tu correo de Google, autorizarás a <strong>VinylVault</strong> a crear una carpeta privada llamada
+            <code>VinylVault/</code> en tu Google Drive para guardar:
+          </p>
+          <ul style="margin-left:20px; font-size:13.5px; line-height:1.7; color:#e6d8ca;">
+            <li>🎵 Tus canciones en <strong>MP3</strong> (<code>VinylVault/mp3/</code>)</li>
+            <li>🎬 Tus <strong>videos MP4</strong> (<code>VinylVault/videos/</code>)</li>
+            <li>🖼 Tus <strong>carátulas HD</strong> (<code>VinylVault/covers/</code>)</li>
+          </ul>
+          <p class="settings-help">
+            VinylVault <strong>no puede leer ni modificar</strong> ningún otro archivo de tu Google Drive, solo la carpeta que crea para tu música.
+          </p>
+        </div>
+        <div class="modal-footer-actions">
+          <button class="secondary-btn" id="cancelDriveConsentBtn">Cancelar</button>
+          <button class="google-btn" id="confirmDriveConsentBtn">
+            <span class="g-dot">G</span> Autorizar y continuar con Google
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: SETTINGS (GOOGLE CLIENT ID & YOUTUBE BACKEND URL) -->
   <div class="modal-overlay hidden" id="settingsModal">
     <div class="modal-card medium">

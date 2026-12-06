@@ -125,18 +125,23 @@ function updateBackendHints() {
 }
 
 // =========================================================
-// GOOGLE SIGN-IN (DIRECT REDIRECT) & DRIVE SYNC
+// GOOGLE SIGN-IN (FRIENDLY CONSENT -> DIRECT REDIRECT) & DRIVE SYNC
 // =========================================================
-async function handleGoogleLogin() {
+function handleGoogleLogin() {
+  if (!window.driveStorage.getClientId()) {
+    showToast("Aún falta configurar el Client ID de Google de la app.");
+    openSettingsModal();
+    return;
+  }
+  $("driveConsentModal").classList.remove("hidden");
+}
+
+function proceedToGoogleRedirect() {
+  $("driveConsentModal").classList.add("hidden");
   try {
     window.driveStorage.redirectToGoogleLogin();
   } catch (err) {
-    if (err.message === "NO_CLIENT_ID") {
-      showToast("Falta configurar el Google Client ID en config.js o en ⚙ Configuración.");
-      openSettingsModal();
-    } else {
-      showToast(`No se pudo iniciar sesión: ${err.message}`);
-    }
+    showToast(`No se pudo abrir Google: ${err.message}`);
   }
 }
 
@@ -1460,6 +1465,10 @@ function bindEvents() {
   $("googleAuthBtn").onclick = handleGoogleLogin;
   $("gateGoogleBtn").onclick = handleGoogleLogin;
   $("logoutBtn").onclick = handleGoogleLogout;
+
+  $("closeDriveConsentBtn").onclick = () => $("driveConsentModal").classList.add("hidden");
+  $("cancelDriveConsentBtn").onclick = () => $("driveConsentModal").classList.add("hidden");
+  $("confirmDriveConsentBtn").onclick = proceedToGoogleRedirect;
 
   $("openSettingsBtn").onclick = openSettingsModal;
   if ($("gateSettingsBtn")) $("gateSettingsBtn").onclick = openSettingsModal;
