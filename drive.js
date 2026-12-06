@@ -35,17 +35,17 @@ class GoogleDriveStorage {
       if (token) {
         this.accessToken = token;
         this.tokenExpiry = Date.now() + (expiresIn - 60) * 1000;
-        sessionStorage.setItem("vv_access_token", this.accessToken);
-        sessionStorage.setItem("vv_token_expiry", String(this.tokenExpiry));
+        localStorage.setItem("vv_access_token", this.accessToken);
+        localStorage.setItem("vv_token_expiry", String(this.tokenExpiry));
         await this.fetchUserProfile();
         await this.ensureFolderStructure();
         return this.user;
       }
     }
 
-    // 2. Restore from sessionStorage if still valid
-    const savedToken = sessionStorage.getItem("vv_access_token");
-    const savedExpiry = Number(sessionStorage.getItem("vv_token_expiry") || 0);
+    // 2. Restore from localStorage if still valid (persists across tabs & PWA reopen)
+    const savedToken = localStorage.getItem("vv_access_token") || sessionStorage.getItem("vv_access_token");
+    const savedExpiry = Number(localStorage.getItem("vv_token_expiry") || sessionStorage.getItem("vv_token_expiry") || 0);
     if (savedToken && Date.now() < savedExpiry) {
       this.accessToken = savedToken;
       this.tokenExpiry = savedExpiry;
@@ -56,6 +56,19 @@ class GoogleDriveStorage {
       } catch {
         this.signOut();
       }
+    }
+
+    // 3. Try silent background token refresh if user previously logged in
+    const hadSession = localStorage.getItem("vv_user_hint");
+    if (hadSession && window.google?.accounts?.oauth2 && this.getClientId()) {
+      try {
+        await this.signIn(false);
+        if (this.accessToken) {
+          localStorage.setItem("vv_access_token", this.accessToken);
+          localStorage.setItem("vv_token_expiry", String(this.tokenExpiry));
+          return this.user;
+        }
+      } catch {}
     }
     return null;
   }
@@ -148,6 +161,9 @@ class GoogleDriveStorage {
         window.google.accounts.oauth2.revoke(this.accessToken, () => {});
       } catch {}
     }
+    localStorage.removeItem("vv_access_token");
+    localStorage.removeItem("vv_token_expiry");
+    localStorage.removeItem("vv_user_hint");
     sessionStorage.removeItem("vv_access_token");
     sessionStorage.removeItem("vv_token_expiry");
     this.accessToken = null;
@@ -179,6 +195,9 @@ class GoogleDriveStorage {
     const resp = await this.apiFetch("https://www.googleapis.com/oauth2/v3/userinfo");
     if (!resp.ok) throw new Error("No se pudo obtener el perfil de Google");
     this.user = await resp.json();
+    if (this.user?.email) {
+      localStorage.setItem("vv_user_hint", this.user.email);
+    }
     return this.user;
   }
 

@@ -59,7 +59,7 @@
         <button class="chip-logout" id="logoutBtn" title="Cerrar sesión">✕</button>
       </div>
 
-      <button class="icon-btn" id="openSettingsBtn" title="Configurar Google Client ID y servidor de YouTube">⚙</button>
+      <button class="icon-btn" id="openThemeBtn" title="Elegir tema visual (Clásico, Rockero, Metalero, Hip-Hop, Jazz, Synthwave)">🎨 Tema</button>
 
       <button class="primary-btn" id="openDownloadBtn">
         <span>＋</span> Añadir / YouTube
@@ -392,11 +392,6 @@
 
       <!-- TAB 1: YOUTUBE -->
       <div id="youtubeModePanel">
-        <div class="backend-banner hidden" id="backendWarningBanner">
-          <span>⚠ Para descargar desde YouTube en GitHub Pages, configura la URL de tu servidor de descarga en <strong>⚙ Configuración</strong> (o usa la pestaña <strong>Subir MP3 / MP4</strong>).</span>
-          <button class="secondary-btn small" id="bannerOpenSettingsBtn">Configurar</button>
-        </div>
-
         <div class="search-row">
           <input type="text" id="ytSearchInput" placeholder="Buscar en YouTube (ej. Nirvana Unplugged Come As You Are) o pegar URL..." />
           <button class="primary-btn" id="ytSearchBtn">Buscar</button>
@@ -615,6 +610,63 @@
             <span class="g-dot">G</span> Autorizar y continuar con Google
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VISUAL THEME PICKER (Clásico, Rockero, Metalero, Hip-Hop, Jazz, Synthwave) -->
+  <div class="modal-overlay hidden" id="themeModal">
+    <div class="modal-card medium">
+      <div class="modal-header">
+        <div>
+          <h2>Elige tu Ambiente Musical</h2>
+          <p class="modal-sub">Personaliza el estilo del fondo, la estantería y tu tocadiscos</p>
+        </div>
+        <button class="modal-close" id="closeThemeBtn">✕</button>
+      </div>
+      <div class="theme-grid" id="themeGrid">
+        <button class="theme-card" data-theme="normal">
+          <div class="theme-swatch swatch-normal"></div>
+          <div class="theme-meta">
+            <strong>🪵 Clásico (Normal)</strong>
+            <span>Madera cálida vintage de tienda de vinilos</span>
+          </div>
+        </button>
+        <button class="theme-card" data-theme="rock">
+          <div class="theme-swatch swatch-rock"></div>
+          <div class="theme-meta">
+            <strong>🎸 Rockero</strong>
+            <span>Estudio oscuro, ladrillo y brillo rojo amplificador</span>
+          </div>
+        </button>
+        <button class="theme-card" data-theme="metal">
+          <div class="theme-swatch swatch-metal"></div>
+          <div class="theme-meta">
+            <strong>🤘 Metalero</strong>
+            <span>Acero negro mate, obsidiana y destello carmesí</span>
+          </div>
+        </button>
+        <button class="theme-card" data-theme="hiphop">
+          <div class="theme-swatch swatch-hiphop"></div>
+          <div class="theme-meta">
+            <strong>🎤 Hip-Hop</strong>
+            <span>Urbano nocturno en púrpura neón y oro</span>
+          </div>
+        </button>
+        <button class="theme-card" data-theme="jazz">
+          <div class="theme-swatch swatch-jazz"></div>
+          <div class="theme-meta">
+            <strong>🎷 Jazz Lounge</strong>
+            <span>Club azul medianoche, nogal y latón dorado</span>
+          </div>
+        </button>
+        <button class="theme-card" data-theme="synth">
+          <div class="theme-swatch swatch-synth"></div>
+          <div class="theme-meta">
+            <strong>🌊 Synthwave Retro</strong>
+            <span>Atardecer ochentoso magenta y cian neón</span>
+          </div>
+        </button>
       </div>
     </div>
   </div>

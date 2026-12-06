@@ -2627,3 +2627,249 @@ input[type="file"] {
     max-width: 300px;
   }
 }
+
+/* =========================================================
+   VISUAL THEMES (Clásico, Rockero, Metalero, Hip-Hop, Jazz, Synthwave)
+   ========================================================= */
+.theme-grid {
+  padding: 20px 22px 24px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid var(--border);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.theme-card:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.theme-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.theme-swatch {
+  height: 58px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.swatch-normal {
+  background: linear-gradient(135deg, #3c2216, #7a4428, #f59e0b);
+}
+.swatch-rock {
+  background: linear-gradient(135deg, #1b0c0c, #5c1414, #ef4444);
+}
+.swatch-metal {
+  background: linear-gradient(135deg, #090a0d, #272b33, #dc2626);
+}
+.swatch-hiphop {
+  background: linear-gradient(135deg, #140826, #4c1d95, #facc15);
+}
+.swatch-jazz {
+  background: linear-gradient(135deg, #091324, #1e3a5f, #d4a359);
+}
+.swatch-synth {
+  background: linear-gradient(135deg, #120624, #9d174d, #06b6d4);
+}
+
+.theme-meta strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+.theme-meta span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+/* ROCKERO */
+body[data-theme="rock"] {
+  --accent: #ef4444;
+  --accent-hover: #f87171;
+}
+body[data-theme="rock"] .wood-backdrop {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(239, 68, 68, 0.24), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.22) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 44px),
+    linear-gradient(180deg, #1f0a0a 0%, #381111 50%, #160707 100%);
+}
+body[data-theme="rock"] .wood-plank {
+  background: linear-gradient(180deg, #5c1c1c 0%, #2c0d0d 55%, #120505 100%);
+}
+body[data-theme="rock"] .primary-btn {
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  box-shadow: 0 4px 16px rgba(220, 38, 38, 0.45);
+}
+body[data-theme="rock"] .crate-box {
+  background: linear-gradient(180deg, #1c0909, #331010);
+  border-color: #6b1d1d;
+}
+body[data-theme="rock"] .crate-front-wood {
+  background: linear-gradient(180deg, #5e1919, #2b0b0b);
+}
+
+/* METALERO */
+body[data-theme="metal"] {
+  --accent: #dc2626;
+  --accent-hover: #ef4444;
+}
+body[data-theme="metal"] .wood-backdrop {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(148, 163, 184, 0.16), transparent 55%),
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 10px),
+    linear-gradient(180deg, #090a0d 0%, #17191f 52%, #050608 100%);
+}
+body[data-theme="metal"] .wood-plank {
+  background: linear-gradient(180deg, #3f444e 0%, #1e2128 50%, #0d0e12 100%);
+}
+body[data-theme="metal"] .primary-btn {
+  background: linear-gradient(135deg, #dc2626, #7f1d1d);
+  box-shadow: 0 4px 16px rgba(185, 28, 28, 0.5);
+}
+body[data-theme="metal"] .turntable-chassis {
+  background: linear-gradient(145deg, #2b2e35 0%, #181a1f 55%, #0e1014 100%);
+  color: #e5e7eb;
+  border-color: #4b5563;
+}
+body[data-theme="metal"] .time-display,
+body[data-theme="metal"] .rpm-badge,
+body[data-theme="metal"] .turntable-brand {
+  color: #cbd5e1;
+}
+body[data-theme="metal"] .crate-box {
+  background: linear-gradient(180deg, #0d0f14, #1c2028);
+  border-color: #3f4654;
+}
+body[data-theme="metal"] .crate-front-wood {
+  background: linear-gradient(180deg, #2c313c, #14171d);
+}
+
+/* HIP-HOP */
+body[data-theme="hiphop"] {
+  --accent: #facc15;
+  --accent-hover: #fde047;
+}
+body[data-theme="hiphop"] .wood-backdrop {
+  background:
+    radial-gradient(circle at 20% 10%, rgba(168, 85, 247, 0.34), transparent 50%),
+    radial-gradient(circle at 82% 80%, rgba(250, 204, 21, 0.2), transparent 50%),
+    linear-gradient(180deg, #120724 0%, #241042 52%, #0e061b 100%);
+}
+body[data-theme="hiphop"] .wood-plank {
+  background: linear-gradient(180deg, #581c87 0%, #2e1065 55%, #14052e 100%);
+}
+body[data-theme="hiphop"] .primary-btn {
+  background: linear-gradient(135deg, #facc15, #d97706);
+  color: #18100a;
+  box-shadow: 0 4px 16px rgba(250, 204, 21, 0.38);
+}
+body[data-theme="hiphop"] .turntable-chassis {
+  background: linear-gradient(145deg, #272235 0%, #191524 55%, #110e1a 100%);
+  color: #fef08a;
+  border-color: #eab308;
+}
+body[data-theme="hiphop"] .time-display,
+body[data-theme="hiphop"] .rpm-badge,
+body[data-theme="hiphop"] .turntable-brand {
+  color: #fde047;
+}
+body[data-theme="hiphop"] .crate-box {
+  background: linear-gradient(180deg, #1b0c33, #2f1459);
+  border-color: #9333ea;
+}
+body[data-theme="hiphop"] .crate-front-wood {
+  background: linear-gradient(180deg, #4c1d95, #240c4a);
+}
+
+/* JAZZ LOUNGE */
+body[data-theme="jazz"] {
+  --accent: #d4a359;
+  --accent-hover: #e6bc78;
+}
+body[data-theme="jazz"] .wood-backdrop {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(212, 163, 89, 0.22), transparent 58%),
+    linear-gradient(180deg, #091324 0%, #122642 50%, #070f1d 100%);
+}
+body[data-theme="jazz"] .wood-plank {
+  background: linear-gradient(180deg, #6b4827 0%, #3b2514 55%, #1f1208 100%);
+}
+body[data-theme="jazz"] .primary-btn {
+  background: linear-gradient(135deg, #d4a359, #9a6b2f);
+  color: #140d06;
+  box-shadow: 0 4px 16px rgba(212, 163, 89, 0.38);
+}
+body[data-theme="jazz"] .turntable-chassis {
+  background: linear-gradient(145deg, #dfd4c3 0%, #bfb09a 50%, #9b8970 100%);
+  border-color: #8b7355;
+}
+body[data-theme="jazz"] .crate-box {
+  background: linear-gradient(180deg, #0d1d33, #173154);
+  border-color: #9a6b2f;
+}
+body[data-theme="jazz"] .crate-front-wood {
+  background: linear-gradient(180deg, #755029, #3b2612);
+}
+
+/* SYNTHWAVE RETRO */
+body[data-theme="synth"] {
+  --accent: #ec4899;
+  --accent-hover: #f472b6;
+}
+body[data-theme="synth"] .wood-backdrop {
+  background:
+    radial-gradient(ellipse at 50% 10%, rgba(236, 72, 153, 0.34), transparent 55%),
+    radial-gradient(ellipse at 50% 95%, rgba(6, 182, 212, 0.26), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(6, 182, 212, 0.06) 0 1px, transparent 1px 42px),
+    linear-gradient(180deg, #160529 0%, #2d0b4e 52%, #0b112e 100%);
+}
+body[data-theme="synth"] .wood-plank {
+  background: linear-gradient(180deg, #9d174d 0%, #4c1d95 55%, #0f172a 100%);
+}
+body[data-theme="synth"] .primary-btn {
+  background: linear-gradient(135deg, #ec4899, #06b6d4);
+  box-shadow: 0 4px 18px rgba(236, 72, 153, 0.45);
+}
+body[data-theme="synth"] .turntable-chassis {
+  background: linear-gradient(145deg, #25173d 0%, #170e29 55%, #0f091c 100%);
+  color: #67e8f9;
+  border-color: #ec4899;
+}
+body[data-theme="synth"] .time-display,
+body[data-theme="synth"] .rpm-badge,
+body[data-theme="synth"] .turntable-brand {
+  color: #67e8f9;
+}
+body[data-theme="synth"] .crate-box {
+  background: linear-gradient(180deg, #1d0936, #32105c);
+  border-color: #ec4899;
+}
+body[data-theme="synth"] .crate-front-wood {
+  background: linear-gradient(180deg, #831843, #3b0764);
+}
+
+@media (max-width: 768px) {
+  .theme-grid {
+    grid-template-columns: 1fr;
+  }
+}

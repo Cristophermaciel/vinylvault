@@ -116,12 +116,27 @@ function getBackendUrl() {
 }
 
 function updateBackendHints() {
-  const url = getBackendUrl();
-  const hasBackend = Boolean(url);
-  $("backendWarningBanner").classList.toggle("hidden", hasBackend);
-  $("gateBackendNote").textContent = hasBackend
-    ? `Servidor YouTube conectado: ${url}`
-    : "Modo GitHub Pages activo: puedes subir MP3/MP4 directo a tu Drive o conectar un servidor YouTube en ⚙ Configuración.";
+  const banner = $("backendWarningBanner");
+  if (banner) banner.classList.add("hidden");
+  const note = $("gateBackendNote");
+  if (note) note.textContent = "Tu música y videos se guardan en tu propio Google Drive.";
+}
+
+// =========================================================
+// VISUAL THEMES (Normal, Rockero, Metalero, Hip-Hop, Jazz, Synthwave)
+// =========================================================
+function applyTheme(theme) {
+  const t = theme || "normal";
+  document.body.dataset.theme = t;
+  localStorage.setItem("vv_theme", t);
+  document.querySelectorAll(".theme-card").forEach((c) => {
+    c.classList.toggle("active", c.dataset.theme === t);
+  });
+}
+
+function initTheme() {
+  const saved = localStorage.getItem("vv_theme") || "normal";
+  applyTheme(saved);
 }
 
 // =========================================================
@@ -1051,28 +1066,88 @@ function setModalMode(mode) {
   $("uploadModePanel").classList.toggle("hidden", mode !== "upload");
 }
 
-async function searchYouTube(limit = 30) {
-  const backend = getBackendUrl();
-  if (!backend) {
-    showToast("Configura la URL del servidor de YouTube en ⚙ Configuración.");
-    openSettingsModal();
-    return;
+async function searchYouTubePublicFallback(q) {
+  // Public Piped API instances (CORS-enabled) so YouTube search works even without a custom backend!
+  const pipedInstances = [
+    "https://pipedapi.kavin.rocks",
+    "https://pipedapi.adminforge.de",
+    "https://api.piped.private.coffee",
+  ];
+  for (const host of pipedInstances) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5500);
+      const res = await fetch(`${host}/search?q=${encodeURIComponent(q)}&filter=videos`, {
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (!res.ok) continue;
+      const data = await res.json();
+      const items = (data.items || []).filter((it) => it.url && it.url.includes("watch?v="));
+      if (!items.length) continue;
+      return items.map((it) => {
+        const vidId = (it.url.split("v=")[1] || "").split("&")[0];
+        const rawTitle = it.title || "Sin título";
+        const channel = it.uploaderName || "";
+        const parts = rawTitle.includes(" - ") ? rawTitle.split(" - ", 2) : [channel.replace(/\s*-\s*Topic$/i, ""), rawTitle];
+        return {
+          id: vidId,
+          url: `https://www.youtube.com/watch?v=${vidId}`,
+          raw_title: rawTitle,
+          title: (parts[1] || rawTitle).trim(),
+          artist: (parts[0] || channel || "Artista").trim(),
+          channel,
+          duration: Number(it.duration || 0),
+          thumbnail: it.thumbnail || `https://i.ytimg.com/vi/${vidId}/hqdefault.jpg`,
+        };
+      });
+    } catch {}
   }
+  return [];
+}
+
+async function resolveActiveBackend() {
+  const configured = getBackendUrl();
+  if (configured) return configured;
+  // Silently probe local desktop companion if running on the user's PC
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1200);
+    const r = await fetch("http://127.0.0.1:8765/api/tasks", { signal: controller.signal });
+    clearTimeout(timer);
+    if (r.ok) return "http://127.0.0.1:8765";
+  } catch {}
+  return "";
+}
+
+async function searchYouTube(limit = 30) {
   const q = $("ytSearchInput").value.trim();
   if (!q) return;
   state.ytSearchLimit = limit;
   const listEl = $("ytResultsList");
-  listEl.innerHTML = `<div class="placeholder-msg">Buscando hasta ${limit} videos en YouTube...</div>`;
+  listEl.innerHTML = `<div class="placeholder-msg">Buscando videos en YouTube...</div>`;
   $("ytLoadMoreBtn").classList.add("hidden");
 
   try {
-    const res = await fetch(`${backend}/api/search/youtube?q=${encodeURIComponent(q)}&limit=${limit}`);
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "Error buscando en YouTube");
-    const items = data.results || [];
+    let items = [];
+    const backend = await resolveActiveBackend();
+    if (backend) {
+      try {
+        const res = await fetch(`${backend}/api/search/youtube?q=${encodeURIComponent(q)}&limit=${limit}`);
+        if (res.ok) {
+          const data = await res.json();
+          items = data.results || [];
+        }
+      } catch {}
+    }
+
+    if (!items.length) {
+      items = await searchYouTubePublicFallback(q);
+    }
+
     $("ytResultsTitle").textContent = `Resultados de YouTube (${items.length})`;
     if (!items.length) {
-      listEl.innerHTML = `<div class="placeholder-msg">No se encontraron resultados.</div>`;
+      listEl.innerHTML = `<div class="placeholder-msg">No se encontraron videos en este momento. Intenta con otro nombre o sube tu MP3/MP4 en la otra pestaña.</div>`;
       return;
     }
 
@@ -1091,7 +1166,7 @@ async function searchYouTube(limit = 30) {
       listEl.appendChild(div);
     });
 
-    if (!/^https?:\/\//i.test(q) && limit < 60 && items.length >= 20) {
+    if (backend && !/^https?:\/\//i.test(q) && limit < 60 && items.length >= 20) {
       $("ytLoadMoreBtn").classList.remove("hidden");
     }
 
@@ -1099,7 +1174,7 @@ async function searchYouTube(limit = 30) {
       selectYtItem(items[0], listEl.firstElementChild);
     }
   } catch (err) {
-    listEl.innerHTML = `<div class="placeholder-msg">Error: ${escapeHtml(err.message)}</div>`;
+    listEl.innerHTML = `<div class="placeholder-msg">No se pudo completar la búsqueda. Intenta de nuevo.</div>`;
   }
 }
 
@@ -1166,9 +1241,9 @@ async function fetchCoversIntoGrid(gridEl, query, autoPickFirst, onSelect, fallb
 }
 
 async function startYoutubeDownloadToDrive() {
-  const backend = getBackendUrl();
+  const backend = await resolveActiveBackend();
   if (!backend) {
-    showToast("Configura el servidor de YouTube en ⚙ Configuración.");
+    showToast("El servicio de descarga MP3/MP4 está desconectado. Abre Iniciar_VinylVault.bat en tu PC o usa 'Subir MP3 / MP4'.");
     return;
   }
   if (!window.driveStorage.isSignedIn()) {
@@ -1470,12 +1545,22 @@ function bindEvents() {
   $("cancelDriveConsentBtn").onclick = () => $("driveConsentModal").classList.add("hidden");
   $("confirmDriveConsentBtn").onclick = proceedToGoogleRedirect;
 
-  $("openSettingsBtn").onclick = openSettingsModal;
+  if ($("openThemeBtn")) $("openThemeBtn").onclick = () => $("themeModal").classList.remove("hidden");
+  if ($("closeThemeBtn")) $("closeThemeBtn").onclick = () => $("themeModal").classList.add("hidden");
+  document.querySelectorAll(".theme-card").forEach((card) => {
+    card.onclick = () => {
+      applyTheme(card.dataset.theme);
+      showToast(`Tema aplicado: ${card.querySelector("strong").textContent}`);
+      $("themeModal").classList.add("hidden");
+    };
+  });
+
+  if ($("openSettingsBtn")) $("openSettingsBtn").onclick = openSettingsModal;
   if ($("gateSettingsBtn")) $("gateSettingsBtn").onclick = openSettingsModal;
-  $("bannerOpenSettingsBtn").onclick = openSettingsModal;
-  $("closeSettingsBtn").onclick = () => $("settingsModal").classList.add("hidden");
-  $("cancelSettingsBtn").onclick = () => $("settingsModal").classList.add("hidden");
-  $("saveSettingsBtn").onclick = saveSettings;
+  if ($("bannerOpenSettingsBtn")) $("bannerOpenSettingsBtn").onclick = openSettingsModal;
+  if ($("closeSettingsBtn")) $("closeSettingsBtn").onclick = () => $("settingsModal").classList.add("hidden");
+  if ($("cancelSettingsBtn")) $("cancelSettingsBtn").onclick = () => $("settingsModal").classList.add("hidden");
+  if ($("saveSettingsBtn")) $("saveSettingsBtn").onclick = saveSettings;
 
   // Mobile bottom nav
   document.querySelectorAll(".mob-nav-btn[data-view]").forEach((b) => {
@@ -1715,6 +1800,8 @@ function bindEvents() {
       closeInspectModal();
       $("coverModal").classList.add("hidden");
       $("settingsModal").classList.add("hidden");
+      if ($("themeModal")) $("themeModal").classList.add("hidden");
+      if ($("driveConsentModal")) $("driveConsentModal").classList.add("hidden");
       return;
     }
     if (!$("inspectModal").classList.contains("hidden")) {
@@ -1786,6 +1873,7 @@ function setupPwaInstall() {
 }
 
 document.addEventListener("DOMContentLoaded", async () => {
+  initTheme();
   initVuMeterLeds();
   setupInteractiveNeedle();
   bindEvents();
