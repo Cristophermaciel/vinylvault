@@ -4,3 +4,4 @@ __pycache__/
 library/
 .DS_Store
 Thumbs.db
+android_apk/

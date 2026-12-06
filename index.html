@@ -40,7 +40,12 @@
     </div>
 
     <div class="topbar-right">
-      <button class="secondary-btn install-app-btn hidden" id="installAppBtn" title="Instalar VinylVault en tu teléfono o PC">
+      <a class="secondary-btn apk-btn" href="./VinylVault.apk" download="VinylVault.apk" title="Descargar versión APK instalable para Android">
+        <svg class="android-svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.08 10.75 2.5 13.09 2.5 15.8h19c0-2.71-1.58-5.05-3.9-6.32zM8.5 13.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm7 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+        <span>APK</span>
+      </a>
+
+      <button class="secondary-btn install-app-btn hidden" id="installAppBtn" title="Instalar VinylVault como WebApp">
         📲 Instalar App
       </button>
 
@@ -84,7 +89,11 @@
         <button class="google-btn large" id="gateGoogleBtn">
           <span class="g-dot">G</span> Continuar con Google
         </button>
-        <button class="secondary-btn large install-app-btn hidden" id="gateInstallBtn">📲 Instalar en mi teléfono</button>
+        <a class="secondary-btn large apk-btn" href="./VinylVault.apk" download="VinylVault.apk">
+          <svg class="android-svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.08 10.75 2.5 13.09 2.5 15.8h19c0-2.71-1.58-5.05-3.9-6.32zM8.5 13.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm7 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+          <span>Descargar APK Android</span>
+        </a>
+        <button class="secondary-btn large install-app-btn hidden" id="gateInstallBtn">📲 Instalar WebApp</button>
       </div>
       <div class="gate-note" id="gateBackendNote"></div>
     </section>
@@ -626,7 +635,17 @@
       </div>
       <div class="edit-album-body">
         <div class="settings-box">
-          <p style="font-size:14px; font-weight:700; color:#fbbf24;">En Android (Chrome / Edge / Samsung):</p>
+          <p style="font-size:14px; font-weight:700; color:#86efac;">Opción directa — APK instalable para Android:</p>
+          <p style="font-size:13.5px; line-height:1.55; color:#faf3eb;">
+            Descarga e instala la app oficial <strong>VinylVault.apk</strong> directamente en tu teléfono Android.
+          </p>
+          <a class="primary-btn full-width apk-download-cta" href="./VinylVault.apk" download="VinylVault.apk">
+            <svg class="android-svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.46 11.46 0 0 0-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.08 10.75 2.5 13.09 2.5 15.8h19c0-2.71-1.58-5.05-3.9-6.32zM8.5 13.5a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm7 0a1 1 0 1 1 0-2 1 1 0 0 1 0 2z"/></svg>
+            <span>Descargar VinylVault.apk (Android)</span>
+          </a>
+        </div>
+        <div class="settings-box">
+          <p style="font-size:14px; font-weight:700; color:#fbbf24;">En Android (WebApp desde navegador):</p>
           <p style="font-size:13.5px; line-height:1.55; color:#faf3eb;">
             1. Toca el menú <strong>⋮</strong> en la esquina superior derecha del navegador.<br />
             2. Toca <strong>"Instalar aplicación"</strong> o <strong>"Añadir a pantalla de inicio"</strong>.<br />
