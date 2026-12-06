@@ -417,6 +417,8 @@ def base_ydl_opts(**extra: Any) -> Dict[str, Any]:
         "no_warnings": True,
         "noplaylist": True,
         "nocheckcertificate": True,
+        "js_runtimes": {"node": {}},
+        "remote_components": ["ejs:github"],
     }
     ck = get_yt_cookie_file()
     if ck:
@@ -429,7 +431,7 @@ def run_download_worker(task_id: str, req: DownloadRequest) -> None:
     try:
         update_task(task_id, status="downloading", progress=5, message="Obteniendo información de YouTube...")
 
-        ydl_info_opts = base_ydl_opts(skip_download=True)
+        ydl_info_opts = base_ydl_opts(skip_download=True, ignore_no_formats_error=True)
         with yt_dlp.YoutubeDL(ydl_info_opts) as ydl:
             info = ydl.extract_info(req.url, download=False)
 
