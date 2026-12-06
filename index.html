@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VinylVault — Vinilos 3D, YouTube MP3/MP4 &amp; Google Drive</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div class="wood-backdrop"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand" id="brandBtn" title="Volver a la estantería">
+        <div class="brand-disc"></div>
+        <div>
+          <span class="brand-name">VinylVault</span>
+          <span class="brand-sub" id="libraryStats">Conecta tu Google Drive</span>
+        </div>
+      </div>
+
+      <div class="view-switcher">
+        <button class="view-btn active" data-view="shelf" title="Estantería 3D">Estante 3D</button>
+        <button class="view-btn" data-view="crate" title="Caja de discos">Caja</button>
+        <button class="view-btn" data-view="player" id="navPlayerBtn" title="Tocadiscos">Tocadiscos</button>
+      </div>
+    </div>
+
+    <div class="genre-bar" id="genreBar">
+      <button class="genre-pill active" data-genre="ALL">Todos</button>
+    </div>
+
+    <div class="topbar-right">
+      <!-- Account / Google Drive Button -->
+      <button class="google-btn" id="googleAuthBtn" title="Iniciar sesión con tu correo de Google para usar tu Google Drive">
+        <span class="g-dot">G</span>
+        <span id="googleAuthLabel">Entrar con Google</span>
+      </button>
+
+      <div class="user-chip hidden" id="userChip">
+        <img id="userAvatar" src="" alt="" />
+        <div class="user-chip-info">
+          <span id="userEmail">usuario@gmail.com</span>
+          <span class="drive-pill">Google Drive</span>
+        </div>
+        <button class="chip-logout" id="logoutBtn" title="Cerrar sesión">✕</button>
+      </div>
+
+      <button class="icon-btn" id="openSettingsBtn" title="Configurar Google Client ID y servidor de YouTube">⚙</button>
+
+      <button class="primary-btn" id="openDownloadBtn">
+        <span>＋</span> Añadir / YouTube
+        <span class="badge-count hidden" id="activeTasksBadge">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-stage">
+    <!-- GOOGLE DRIVE LOGIN GATE / EMPTY STATE -->
+    <section class="empty-state hidden" id="loginGate">
+      <div class="empty-vinyl">
+        <div class="empty-vinyl-label"></div>
+      </div>
+      <h2>Tu colección de vinilos en tu propio Google Drive</h2>
+      <p>
+        Inicia sesión con tu correo de Google para guardar y reproducir tus canciones <strong>MP3</strong>,
+        <strong>videos MP4</strong> y <strong>carátulas HD</strong> directamente desde la carpeta
+        <code>VinylVault/</code> de tu Google Drive.
+      </p>
+      <div class="empty-actions">
+        <button class="google-btn large" id="gateGoogleBtn">
+          <span class="g-dot">G</span> Iniciar sesión con Google Drive
+        </button>
+        <button class="secondary-btn large" id="gateSettingsBtn">⚙ Configurar Google / YouTube</button>
+      </div>
+      <div class="gate-note" id="gateBackendNote"></div>
+    </section>
+
+    <!-- EMPTY LIBRARY STATE (Logged in, 0 tracks) -->
+    <section class="empty-state hidden" id="emptyState">
+      <div class="empty-vinyl">
+        <div class="empty-vinyl-label"></div>
+      </div>
+      <h2>Tu estantería de vinilos está vacía</h2>
+      <p>
+        Descarga canciones de YouTube en <strong>MP3 + Video MP4</strong> o sube tus archivos desde tu equipo.
+        Todo se guardará automáticamente en tu <strong>Google Drive</strong> con su carátula oficial en HD.
+      </p>
+      <div class="empty-actions">
+        <button class="primary-btn large" id="emptyDownloadBtn">＋ Descargar de YouTube / Subir</button>
+      </div>
+    </section>
+
+    <!-- VIEW 1: 3D VINYL SHELF (TV Style) -->
+    <section class="view-section active" id="shelfView">
+      <div class="shelf-stage">
+        <button class="shelf-arrow left" id="shelfPrevBtn" aria-label="Anterior">‹</button>
+        <div class="shelf-viewport" id="shelfViewport">
+          <div class="shelf-row" id="shelfRow"></div>
+          <div class="wood-plank"></div>
+        </div>
+        <button class="shelf-arrow right" id="shelfNextBtn" aria-label="Siguiente">›</button>
+      </div>
+
+      <div class="shelf-info-bar" id="shelfInfoBar">
+        <div class="shelf-meta">
+          <div class="shelf-artist-row">
+            <span class="shelf-artist" id="shelfArtist">—</span>
+            <span class="meta-dot">•</span>
+            <span class="shelf-year" id="shelfYear"></span>
+            <span class="shelf-genre-tag" id="shelfGenre"></span>
+          </div>
+          <h1 class="shelf-title" id="shelfTitle">Selecciona un vinilo</h1>
+          <div class="shelf-badges" id="shelfBadges"></div>
+        </div>
+        <div class="shelf-actions">
+          <button class="secondary-btn" id="shelfPlayAllBtn" title="Reproducir toda tu música de corrido sin cambiar de disco">∞ Reproducir Todo</button>
+          <button class="secondary-btn" id="shelfInspectBtn">Inspeccionar 3D</button>
+          <button class="secondary-btn" id="shelfCoverBtn">Cambiar Carátula</button>
+          <button class="primary-btn" id="shelfPlayBtn">▶ Poner en Tocadiscos</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: RECORD CRATE (Record Store Flip Style) -->
+    <section class="view-section" id="crateView">
+      <div class="crate-container">
+        <div class="crate-hint">Haz clic o usa la rueda del ratón para hojear los vinilos de la caja</div>
+        <div class="crate-box" id="crateBox">
+          <div class="crate-stack" id="crateStack"></div>
+          <div class="crate-front-wood"><span>VINYLVAULT RECORD CRATE</span></div>
+        </div>
+        <div class="crate-controls">
+          <button class="secondary-btn" id="cratePrevBtn">↑ Anterior</button>
+          <button class="primary-btn" id="cratePlayBtn">▶ Poner en Tocadiscos</button>
+          <button class="secondary-btn" id="crateInspectBtn">Voltear 3D</button>
+          <button class="secondary-btn" id="crateNextBtn">↓ Siguiente</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: INTERACTIVE TURNTABLE PLAYER -->
+    <section class="view-section" id="playerView">
+      <div class="player-layout">
+        <!-- LEFT: REALISTIC TURNTABLE -->
+        <div class="turntable-panel">
+          <div class="turntable-chassis">
+            <div class="chassis-screw tl"></div>
+            <div class="chassis-screw tr"></div>
+            <div class="chassis-screw bl"></div>
+            <div class="chassis-screw br"></div>
+
+            <div class="turntable-top-row">
+              <div class="lcd-screen" id="lcdScreen">
+                <span class="lcd-dot" id="lcdDot"></span>
+                <span class="lcd-text" id="lcdText">Sin disco cargado</span>
+              </div>
+              <div class="rpm-badge">33⅓ RPM</div>
+            </div>
+
+            <div class="turntable-deck">
+              <div class="platter-area" id="platterArea" title="Haz clic o arrastra la aguja sobre el vinilo para cambiar de pista">
+                <div class="platter-rim">
+                  <div class="strobe-dots"></div>
+                  <div class="vinyl-disc" id="vinylDisc">
+                    <div class="vinyl-grooves" id="vinylGrooves"></div>
+                    <div class="vinyl-sheen"></div>
+                    <div class="vinyl-label" id="vinylLabel">
+                      <img id="vinylLabelImg" src="" alt="" />
+                      <div class="vinyl-spindle"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="needle-tooltip" id="needleTooltip">Mueve la aguja para cambiar de pista</div>
+              </div>
+
+              <div class="tonearm-base">
+                <div class="tonearm-pivot">
+                  <div class="tonearm-arm" id="tonearmArm">
+                    <div class="tonearm-counterweight"></div>
+                    <div class="tonearm-tube"></div>
+                    <div class="tonearm-headshell" id="tonearmHeadshell" title="Arrastra la aguja">
+                      <div class="headshell-grip"></div>
+                      <div class="stylus-tip"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="vu-meter-box">
+                <div class="vu-scale">
+                  <span>+3</span>
+                  <span>0</span>
+                  <span>-6</span>
+                  <span>-12</span>
+                  <span>-24</span>
+                </div>
+                <div class="vu-leds" id="vuLeds"></div>
+              </div>
+            </div>
+
+            <div class="turntable-controls">
+              <button class="deck-start-btn" id="playPauseBtn" title="Iniciar / Detener plato">
+                <span class="start-led" id="startLed"></span>
+                <span id="playPauseLabel">START / STOP</span>
+              </button>
+
+              <div class="transport-group">
+                <button class="deck-btn" id="prevTrackBtn" title="Pista anterior">⏮</button>
+                <div class="time-display">
+                  <span id="currentTime">0:00</span>
+                  <span class="time-sep">/</span>
+                  <span id="totalTime">0:00</span>
+                </div>
+                <button class="deck-btn" id="nextTrackBtn" title="Siguiente pista">⏭</button>
+                <button class="deck-btn active-toggle" id="continuousBtn" title="Reproducir todos los discos de corrido">∞</button>
+                <button class="deck-btn" id="shuffleBtn" title="Modo aleatorio entre toda tu música">🔀</button>
+              </div>
+
+              <div class="volume-group">
+                <span class="vol-icon">🔊</span>
+                <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.85" />
+              </div>
+
+              <div class="turntable-brand">VinylVault SL-1200</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: 3D FLIPPING SLEEVE / TRACKLIST / VIDEO PLAYER -->
+        <div class="sleeve-panel">
+          <div class="sleeve-tabs">
+            <button class="sleeve-tab active" data-tab="sleeve">Carátula 3D</button>
+            <button class="sleeve-tab" data-tab="tracklist">Pistas del Disco</button>
+            <button class="sleeve-tab" data-tab="allmusic">Toda la Música</button>
+            <button class="sleeve-tab" data-tab="video" id="videoTabBtn">Video MP4</button>
+            <button class="sleeve-tab-action" id="playerEditCoverBtn" title="Cambiar carátula o metadatos">✎ Carátula</button>
+          </div>
+
+          <div class="sleeve-stage" id="sleeveStage">
+            <div class="sleeve-3d-card" id="sleeve3dCard">
+              <div class="sleeve-face sleeve-front" id="sleeveFront">
+                <img id="playerCoverImg" src="" alt="Carátula" />
+                <div class="sleeve-gloss"></div>
+                <div class="flip-hint-pill">Clic para voltear carátula ↻</div>
+              </div>
+              <div class="sleeve-face sleeve-back" id="sleeveBack">
+                <div class="back-bg-blur" id="backBgBlur"></div>
+                <div class="back-content">
+                  <div class="back-header">
+                    <div>
+                      <div class="back-artist" id="backArtist">—</div>
+                      <h2 class="back-album" id="backAlbum">—</h2>
+                    </div>
+                    <div class="back-meta-right">
+                      <span class="back-year" id="backYear"></span>
+                      <span class="back-genre" id="backGenre"></span>
+                    </div>
+                  </div>
+                  <div class="back-divider"></div>
+                  <div class="tracklist-scroll" id="playerTracklist"></div>
+                  <div class="back-footer">
+                    <span id="storageBadgeFooter">GOOGLE DRIVE HI-FI ARCHIVE</span>
+                    <button class="link-btn" id="flipToFrontBtn">↺ Ver portada</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ALL MUSIC QUEUE STAGE (Play all without switching discs) -->
+          <div class="allmusic-stage hidden" id="allmusicStage">
+            <div class="allmusic-header">
+              <div>
+                <strong>Toda tu Biblioteca</strong>
+                <span id="allmusicCount">0 canciones</span>
+              </div>
+              <div class="allmusic-actions">
+                <button class="secondary-btn small" id="allmusicPlayAllBtn">▶ Reproducir Todo</button>
+                <button class="secondary-btn small" id="allmusicShuffleBtn">🔀 Mezclar Todo</button>
+              </div>
+            </div>
+            <div class="tracklist-scroll" id="allmusicList"></div>
+          </div>
+
+          <div class="video-stage hidden" id="videoStage">
+            <div class="video-wrapper" id="videoWrapper">
+              <video id="videoPlayer" controls playsinline></video>
+              <div class="no-video-box hidden" id="noVideoBox">
+                <div class="no-video-icon">🎬</div>
+                <h3>Esta pista solo tiene MP3</h3>
+                <p>Puedes descargar el video MP4 de YouTube y guardarlo en tu Google Drive.</p>
+                <button class="primary-btn" id="downloadMissingVideoBtn">⬇ Descargar Video MP4</button>
+              </div>
+            </div>
+            <div class="video-info-footer">
+              <span id="videoTrackLabel">—</span>
+              <span class="video-sync-note" id="videoSourceNote">Reproduciendo desde tu Google Drive</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <audio id="audioPlayer" crossorigin="anonymous"></audio>
+
+  <!-- MODAL: 3D ALBUM INSPECT -->
+  <div class="modal-overlay hidden" id="inspectModal">
+    <div class="inspect-backdrop" id="inspectBackdrop"></div>
+    <div class="inspect-content">
+      <button class="modal-close floating" id="closeInspectBtn">✕</button>
+      <div class="inspect-3d-wrap">
+        <div class="inspect-card" id="inspectCard">
+          <div class="inspect-face inspect-front">
+            <img id="inspectCoverImg" src="" alt="" />
+            <div class="sleeve-gloss"></div>
+          </div>
+          <div class="inspect-face inspect-back">
+            <div class="back-bg-blur" id="inspectBackBlur"></div>
+            <div class="back-content">
+              <div class="back-header">
+                <div>
+                  <div class="back-artist" id="inspectArtist">—</div>
+                  <h2 class="back-album" id="inspectAlbum">—</h2>
+                </div>
+                <span class="back-year" id="inspectYear"></span>
+              </div>
+              <div class="back-divider"></div>
+              <div class="tracklist-scroll" id="inspectTracklist"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="inspect-controls">
+        <button class="secondary-btn" id="inspectFlipBtn">↻ Voltear Carátula</button>
+        <button class="primary-btn" id="inspectPlayBtn">▶ Poner en Tocadiscos</button>
+        <button class="secondary-btn" id="inspectCoverBtn">🖼 Buscar otra Carátula</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD MUSIC (YOUTUBE DOWNLOADER + DIRECT UPLOAD TO DRIVE) -->
+  <div class="modal-overlay hidden" id="downloadModal">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div>
+          <h2>Añadir Vinilos a tu Colección</h2>
+          <p class="modal-sub" id="downloadModalSub">Guarda MP3, Videos MP4 y Carátulas HD directamente en tu Google Drive</p>
+        </div>
+        <button class="modal-close" id="closeDownloadBtn">✕</button>
+      </div>
+
+      <!-- Mode Tabs inside Modal -->
+      <div class="modal-mode-tabs">
+        <button class="mode-tab active" data-mode="youtube">▶ Descargar de YouTube</button>
+        <button class="mode-tab" data-mode="upload">⬆ Subir MP3 / MP4 a Google Drive</button>
+      </div>
+
+      <!-- TAB 1: YOUTUBE -->
+      <div id="youtubeModePanel">
+        <div class="backend-banner hidden" id="backendWarningBanner">
+          <span>⚠ Para descargar desde YouTube en GitHub Pages, configura la URL de tu servidor de descarga en <strong>⚙ Configuración</strong> (o usa la pestaña <strong>Subir MP3 / MP4</strong>).</span>
+          <button class="secondary-btn small" id="bannerOpenSettingsBtn">Configurar</button>
+        </div>
+
+        <div class="search-row">
+          <input type="text" id="ytSearchInput" placeholder="Buscar en YouTube (ej. Nirvana Unplugged Come As You Are) o pegar URL..." />
+          <button class="primary-btn" id="ytSearchBtn">Buscar</button>
+        </div>
+
+        <div class="downloader-body">
+          <div class="yt-results-col">
+            <div class="col-title-row">
+              <span class="col-title" id="ytResultsTitle">Resultados de YouTube</span>
+              <button class="secondary-btn small hidden" id="ytLoadMoreBtn">+ Cargar más (hasta 60)</button>
+            </div>
+            <div class="yt-results-list" id="ytResultsList">
+              <div class="placeholder-msg">Escribe el nombre de una canción, artista o pega una URL de YouTube y presiona Buscar.</div>
+            </div>
+          </div>
+
+          <div class="yt-config-col" id="ytConfigCol">
+            <div class="col-title">Carátula &amp; Opciones de Descarga</div>
+            <div class="config-empty" id="configEmpty">
+              Selecciona una canción de la lista para buscar su carátula HD y descargarla a tu Google Drive.
+            </div>
+            <div class="config-form hidden" id="configForm">
+              <div class="cover-preview-row">
+                <div class="cover-preview-box">
+                  <img id="cfgCoverImg" src="" alt="Carátula seleccionada" />
+                </div>
+                <div class="cover-fields">
+                  <label>Título
+                    <input type="text" id="cfgTitle" />
+                  </label>
+                  <label>Artista
+                    <input type="text" id="cfgArtist" />
+                  </label>
+                  <div class="two-cols">
+                    <label>Álbum (agrupa en el mismo vinilo)
+                      <input type="text" id="cfgAlbum" />
+                    </label>
+                    <label>Año
+                      <input type="text" id="cfgYear" placeholder="2024" />
+                    </label>
+                  </div>
+                  <label>Género
+                    <input type="text" id="cfgGenre" placeholder="Rock, Pop, Hip-Hop..." />
+                  </label>
+                </div>
+              </div>
+
+              <div class="cover-picker-section">
+                <div class="cover-picker-header">
+                  <span>Carátulas oficiales encontradas</span>
+                  <div class="mini-search">
+                    <input type="text" id="cfgCoverSearchInput" placeholder="Buscar otra carátula..." />
+                    <button class="secondary-btn small" id="cfgCoverSearchBtn">Buscar</button>
+                  </div>
+                </div>
+                <div class="cover-grid" id="cfgCoverGrid"></div>
+              </div>
+
+              <div class="format-options">
+                <label class="checkbox-pill">
+                  <input type="checkbox" id="cfgMp3" checked />
+                  <span>🎵 Descargar MP3 (Audio + Carátula)</span>
+                </label>
+                <label class="checkbox-pill">
+                  <input type="checkbox" id="cfgVideo" checked />
+                  <span>🎬 Descargar Video MP4</span>
+                </label>
+              </div>
+
+              <button class="primary-btn full-width" id="startDownloadBtn">⬇ Descargar y Guardar en Google Drive</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: DIRECT UPLOAD TO GOOGLE DRIVE (100% Static / GitHub Pages) -->
+      <div id="uploadModePanel" class="hidden">
+        <div class="upload-body">
+          <div class="cover-preview-row">
+            <div class="cover-preview-box">
+              <img id="upCoverImg" src="" alt="Carátula" />
+            </div>
+            <div class="cover-fields">
+              <div class="two-cols">
+                <label>Archivo MP3 (Audio)
+                  <input type="file" id="upMp3File" accept="audio/mpeg,audio/mp3,audio/*" />
+                </label>
+                <label>Archivo MP4 (Video opcional)
+                  <input type="file" id="upVideoFile" accept="video/mp4,video/*" />
+                </label>
+              </div>
+              <div class="two-cols">
+                <label>Título
+                  <input type="text" id="upTitle" placeholder="Nombre de la canción" />
+                </label>
+                <label>Artista
+                  <input type="text" id="upArtist" placeholder="Nombre del artista" />
+                </label>
+              </div>
+              <div class="three-cols">
+                <label>Álbum
+                  <input type="text" id="upAlbum" placeholder="Álbum" />
+                </label>
+                <label>Género
+                  <input type="text" id="upGenre" placeholder="Rock, Pop..." />
+                </label>
+                <label>Año
+                  <input type="text" id="upYear" placeholder="2024" />
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="cover-picker-section">
+            <div class="cover-picker-header">
+              <span>Buscar carátula oficial en HD para subir a tu Drive</span>
+              <div class="mini-search">
+                <input type="text" id="upCoverSearchInput" placeholder="Artista o álbum..." />
+                <button class="secondary-btn small" id="upCoverSearchBtn">Buscar</button>
+              </div>
+            </div>
+            <div class="cover-grid" id="upCoverGrid"></div>
+          </div>
+
+          <button class="primary-btn full-width" id="startUploadDriveBtn">⬆ Subir Canción / Video a mi Google Drive</button>
+        </div>
+      </div>
+
+      <!-- Download Queue -->
+      <div class="queue-section" id="queueSection">
+        <div class="col-title">Cola de Descargas / Subidas</div>
+        <div class="queue-list" id="queueList">
+          <div class="placeholder-msg small">No hay descargas recientes.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT ALBUM / SEARCH COVER ART -->
+  <div class="modal-overlay hidden" id="coverModal">
+    <div class="modal-card medium">
+      <div class="modal-header">
+        <div>
+          <h2>Editar Vinilo &amp; Buscar Carátula</h2>
+          <p class="modal-sub">Actualiza la portada y metadatos de este álbum</p>
+        </div>
+        <button class="modal-close" id="closeCoverModalBtn">✕</button>
+      </div>
+
+      <div class="edit-album-body">
+        <div class="cover-preview-row">
+          <div class="cover-preview-box">
+            <img id="editCoverPreview" src="" alt="" />
+          </div>
+          <div class="cover-fields">
+            <label>Nombre del Álbum
+              <input type="text" id="editAlbumName" />
+            </label>
+            <label>Artista
+              <input type="text" id="editArtistName" />
+            </label>
+            <div class="two-cols">
+              <label>Género
+                <input type="text" id="editGenreName" />
+              </label>
+              <label>Año
+                <input type="text" id="editYearName" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="search-row compact">
+          <input type="text" id="editCoverSearchInput" placeholder="Buscar carátula oficial (artista o álbum)..." />
+          <button class="secondary-btn" id="editCoverSearchBtn">Buscar Carátulas</button>
+        </div>
+
+        <div class="cover-grid large" id="editCoverGrid"></div>
+
+        <div class="modal-footer-actions">
+          <button class="secondary-btn" id="cancelEditCoverBtn">Cancelar</button>
+          <button class="primary-btn" id="saveEditCoverBtn">Guardar Cambios</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS (GOOGLE CLIENT ID & YOUTUBE BACKEND URL) -->
+  <div class="modal-overlay hidden" id="settingsModal">
+    <div class="modal-card medium">
+      <div class="modal-header">
+        <div>
+          <h2>Configuración de Google Drive &amp; YouTube</h2>
+          <p class="modal-sub">Conecta tu cuenta de Google Drive y tu servidor de descargas de YouTube</p>
+        </div>
+        <button class="modal-close" id="closeSettingsBtn">✕</button>
+      </div>
+
+      <div class="edit-album-body">
+        <div class="settings-box">
+          <label class="settings-label">
+            1. Google OAuth 2.0 Client ID (necesario para iniciar sesión con Google Drive)
+            <input type="text" id="settingsGoogleClientId" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+          </label>
+          <p class="settings-help">
+            Crea un ID de cliente OAuth web gratis en <strong>Google Cloud Console → APIs y servicios → Credenciales</strong>,
+            habilita <strong>Google Drive API</strong> y agrega tu URL de GitHub Pages (ej. <code>https://tu-usuario.github.io</code>) en <em>Orígenes autorizados de JavaScript</em>.
+            También puedes dejarlo fijo en <code>config.js</code> antes de subir a GitHub.
+          </p>
+        </div>
+
+        <div class="settings-box">
+          <label class="settings-label">
+            2. URL del Servidor Descargador de YouTube (opcional si subes archivos manualmente)
+            <input type="text" id="settingsBackendUrl" placeholder="https://tu-vinylvault-api.onrender.com o http://127.0.0.1:8765" />
+          </label>
+          <p class="settings-help">
+            GitHub Pages solo aloja la interfaz web. Para bajar directo de YouTube a tu Google Drive, despliega <code>app.py</code>
+            gratis en Render/Railway usando el <code>Dockerfile</code> incluido (o ejecútalo en local) y pega aquí su URL.
+          </p>
+        </div>
+
+        <div class="modal-footer-actions">
+          <button class="secondary-btn" id="cancelSettingsBtn">Cancelar</button>
+          <button class="primary-btn" id="saveSettingsBtn">Guardar Configuración</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="config.js"></script>
+  <script src="drive.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
